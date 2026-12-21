@@ -1010,20 +1010,20 @@ class ProductionFixesAndFeaturesTest {
               "tag_name": "v4.0.23",
               "name": "PompNet Mohammad v4.0.23",
               "published_at": "2026-12-12T00:00:00Z",
-              "html_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/tag/v4.0.23",
+              "html_url": "https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/tag/v4.0.23",
               "body": "Release notes",
               "draft": false,
               "prerelease": false,
               "assets": [
                 {
                   "name": "Mohammad-V2RayNG-All-Android.apk",
-                  "browser_download_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-All-Android.apk",
+                  "browser_download_url": "https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-All-Android.apk",
                   "size": 91260388,
                   "state": "uploaded"
                 },
                 {
                   "name": "Mohammad-V2RayNG-arm64.apk",
-                  "browser_download_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-arm64.apk",
+                  "browser_download_url": "https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-arm64.apk",
                   "size": 48603434,
                   "state": "uploaded"
                 }

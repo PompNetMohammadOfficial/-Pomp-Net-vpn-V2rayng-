@@ -794,7 +794,7 @@ const server = http.createServer(async (req, res) => {
       latestVersion: LATEST_VERSION_NAME,
       forceUpdate: true,
       downloadUrl: OFFICIAL_SITE_URL,
-      githubUrl: 'https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk',
+      githubUrl: 'https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk',
       messageFa: 'نسخه قبلی برنامه غیرفعال شده است. لطفاً نسخه جدید ۵.۱ پمپ نت محمد را نصب کنید.'
     }));
     return;

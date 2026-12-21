@@ -92,7 +92,7 @@ data class OwnerTelemetryState(
 object OwnerTelemetryManager {
 
     private const val PREFS_NAME = "pompnet_owner_telemetry"
-    private const val GITHUB_REPO_API = "https://api.github.com/repos/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-"
+    private const val GITHUB_REPO_API = "https://api.github.com/repos/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-"
     private const val GITHUB_RELEASES_API = "$GITHUB_REPO_API/releases?per_page=30"
 
     private val TELEMETRY_ENDPOINTS = OfficialDownloadSites.INTERNAL_TELEMETRY_URLS

@@ -19,7 +19,7 @@ data class DownloadSiteEntry(
  */
 object OfficialDownloadSites {
 
-    const val GITHUB_OWNER = "uxurx7rh7e7xr73uue73e8"
+    const val GITHUB_OWNER = "PompNetMohammadOfficial"
     const val GITHUB_REPO = "-Pomp-Net-vpn-V2rayng-"
     const val GITHUB_REPO_URL = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
     const val GITHUB_RELEASES_LATEST_URL = "$GITHUB_REPO_URL/releases/latest"
@@ -36,7 +36,7 @@ object OfficialDownloadSites {
     const val OFFICIAL_WEBSITE_DISPLAY = "pompnet.paroond.ir"
     const val OFFICIAL_WEBSITE_WWW_DISPLAY = "www.pompnet.paroond.ir"
 
-    const val GITHUB_PAGES_URL = "https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/"
+    const val GITHUB_PAGES_URL = "https://PompNetMohammadOfficial.github.io/-Pomp-Net-vpn-V2rayng-/"
 
     // Internal telemetry & policy backend endpoints (never shown in download site cards)
     internal val INTERNAL_TELEMETRY_URLS = listOf(

@@ -884,19 +884,25 @@ fun ConfigsScreen(
                                     }
                                 },
                                 enabled = !isTestingAll,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(40.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color(0xFFF59E0B), Color(0xFFEF4444))
+                                        ),
+                                        RoundedCornerShape(10.dp)
+                                    )
                                     .testTag("paid_turbo_fastest_button")
                             ) {
-                                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (isTestingAll) "در حال یافتن سریع‌ترین…" else "انتخاب هوشمند سریع‌ترین (توربو)",
-                                    color = Color.Black,
-                                    fontSize = 11.sp,
+                                    text = if (isTestingAll) "در حال یافتن…" else "انتخاب هوشمند سریع‌ترین (توربو)",
+                                    color = Color.White,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -905,13 +911,19 @@ fun ConfigsScreen(
                             Button(
                                 onClick = onUpdateAllSubscriptions,
                                 enabled = !isUpdatingSubscriptions,
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.violetAccent),
-                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .height(40.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color(0xFF8B5CF6), Color(0xFF06B6D4))
+                                        ),
+                                        RoundedCornerShape(10.dp)
+                                    )
                                     .testTag("paid_refresh_sub_button")
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = "آپدیت اشتراک پمپ نت محمد", tint = Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Refresh, contentDescription = "آپدیت اشتراک پمپ نت محمد", tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     }

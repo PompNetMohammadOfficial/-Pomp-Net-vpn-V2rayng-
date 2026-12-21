@@ -136,7 +136,7 @@ fun UpdateDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 1. Real App Self-Updater (uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-)
+                // 1. Real App Self-Updater (PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-)
                 InAppUpdateBannerCard(
                     appReleaseCheckState = appReleaseCheckState,
                     appBinaryDownloadState = appBinaryDownloadState,

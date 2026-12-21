@@ -20,7 +20,7 @@
       </a>
     </td>
     <td align="center" style="background: linear-gradient(135deg, rgba(255,0,127,0.30), rgba(121,40,202,0.28)); border: 2px solid #FF007F; border-radius: 18px; padding: 14px 22px;">
-      <a href="https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/" target="_blank" style="text-decoration: none;">
+      <a href="https://PompNetMohammadOfficial.github.io/-Pomp-Net-vpn-V2rayng-/" target="_blank" style="text-decoration: none;">
         <img src="https://img.shields.io/badge/🪐_وب‌سایت_رسمی_در_گیت‌هاب-PompNet_Mohammad-FF007F?style=for-the-badge&logo=githubpages&logoColor=white" alt="Official GitHub Pages Live Site" />
       </a>
     </td>
@@ -32,7 +32,7 @@
       </a>
     </td>
     <td align="center" style="background: linear-gradient(135deg, rgba(255,184,0,0.25), rgba(255,94,0,0.20)); border: 2px solid #FFB800; border-radius: 18px; padding: 14px 22px;">
-      <a href="https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk" target="_blank" style="text-decoration: none;">
+      <a href="https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk" target="_blank" style="text-decoration: none;">
         <img src="https://img.shields.io/badge/👑_دانلود_مستقیم_APK_از_گیت‌هاب-All--Android_v5.1-FFB800?style=for-the-badge&logo=android&logoColor=05030B" alt="GitHub Direct APK Download" />
       </a>
     </td>
@@ -53,7 +53,7 @@
 
 > ### 🌐 وب‌سایت رسمی جدید پروژه پمپ نت محمد
 > **👉 [`https://pompnet.paroond.ir`](https://pompnet.paroond.ir)** (`www.pompnet.paroond.ir`)  
-> **🪐 سایت GitHub Pages:** **[`https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/`](https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/)**
+> **🪐 سایت GitHub Pages:** **[`https://PompNetMohammadOfficial.github.io/-Pomp-Net-vpn-V2rayng-/`](https://PompNetMohammadOfficial.github.io/-Pomp-Net-vpn-V2rayng-/)**
 
 <br />
 
@@ -122,19 +122,19 @@
 | نوع بسته نصبی | مشخصات و معماری پردازنده | لینک دریافت مستقیم |
 | :--- | :--- | :---: |
 | ⚡ **وب‌سایت رسمی جدید** | دامنه اصلی پروژه (`pompnet.paroond.ir` • `www.pompnet.paroond.ir`) | [⚡ ورود به pompnet.paroond.ir](https://pompnet.paroond.ir) |
-| 🌍 **نسخه همه‌کاره (All-Android)** | دارای هر ۴ پردازنده (`32-bit + 64-bit`) • اندروید ۷ تا ۱۶ | [📥 GoFile همه‌کاره](https://gofile.io/d/ORxdVQVA) • [🐙 گیت‌هاب](https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk) |
-| ⚡ **نسخه سبک (arm64-v8a)** | مخصوص گوشی‌های مدرن ۶۴ بیتی • سبک‌تر و فوق‌سریع | [📥 GoFile آرم۶۴](https://gofile.io/d/dWiYMExa) • [🐙 گیت‌هاب](https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-arm64.apk) |
-| 📱 **نسخه ۳۲ بیتی (armeabi-v7a)** | مخصوص گوشی‌های قدیمی‌تر اندروید با رم کمتر | [📥 GoFile آرم۷](https://gofile.io/d/Wc2SFHBO) • [🐙 گیت‌هاب](https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-armv7.apk) |
-| 🔄 **نسخه یونیورسال (Universal)** | پکیج کامل تمام معماری‌ها (امضای سه‌گانه v1+v2+v3) | [📥 GoFile یونیورسال](https://gofile.io/d/jXFgMlRq) • [🐙 گیت‌هاب](https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG.apk) |
-| 🪐 **سایت رسمی GitHub Pages** | پرتال وب اختصاصی دائمی با استایل تیره و تمام لینک‌ها | [🪐 ورود به GitHub Pages](https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/) |
-| 📦 **تمامی انتشارها (Releases)** | آرشیو کامل APKها + بسته Google Play (`.aab`) + هش SHA-256 | [📦 صفحه Releases](https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest) |
+| 🌍 **نسخه همه‌کاره (All-Android)** | دارای هر ۴ پردازنده (`32-bit + 64-bit`) • اندروید ۷ تا ۱۶ | [📥 GoFile همه‌کاره](https://gofile.io/d/ORxdVQVA) • [🐙 گیت‌هاب](https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk) |
+| ⚡ **نسخه سبک (arm64-v8a)** | مخصوص گوشی‌های مدرن ۶۴ بیتی • سبک‌تر و فوق‌سریع | [📥 GoFile آرم۶۴](https://gofile.io/d/dWiYMExa) • [🐙 گیت‌هاب](https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-arm64.apk) |
+| 📱 **نسخه ۳۲ بیتی (armeabi-v7a)** | مخصوص گوشی‌های قدیمی‌تر اندروید با رم کمتر | [📥 GoFile آرم۷](https://gofile.io/d/Wc2SFHBO) • [🐙 گیت‌هاب](https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-armv7.apk) |
+| 🔄 **نسخه یونیورسال (Universal)** | پکیج کامل تمام معماری‌ها (امضای سه‌گانه v1+v2+v3) | [📥 GoFile یونیورسال](https://gofile.io/d/jXFgMlRq) • [🐙 گیت‌هاب](https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG.apk) |
+| 🪐 **سایت رسمی GitHub Pages** | پرتال وب اختصاصی دائمی با استایل تیره و تمام لینک‌ها | [🪐 ورود به GitHub Pages](https://PompNetMohammadOfficial.github.io/-Pomp-Net-vpn-V2rayng-/) |
+| 📦 **تمامی انتشارها (Releases)** | آرشیو کامل APKها + بسته Google Play (`.aab`) + هش SHA-256 | [📦 صفحه Releases](https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-/releases/latest) |
 
 ---
 
 ## 🛠️ راهنمای ساخت از سورس (Build Guide)
 
 ```bash
-git clone https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-.git
+git clone https://github.com/PompNetMohammadOfficial/-Pomp-Net-vpn-V2rayng-.git
 cd -Pomp-Net-vpn-V2rayng-
 
 # اجرای تست‌ها
