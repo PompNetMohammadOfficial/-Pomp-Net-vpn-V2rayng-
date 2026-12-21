@@ -26,7 +26,11 @@ const RELEASE_CACHE_TTL_MS = 15 * 60 * 1000;
 
 const MIRROR_CACHE_PATH = path.join(PUBLIC_DIR, '.cdn-mirrors.json');
 const OWNER_TELEMETRY_PATH = path.resolve(__dirname, '.owner-telemetry.json');
-const OWNER_ACCESS_PIN = String(process.env.OWNER_ACCESS_PIN || '9990').trim();
+const OWNER_ACCESS_PIN = String(process.env.OWNER_ACCESS_PIN || '139098').trim();
+const MIN_SUPPORTED_VERSION_CODE = 510;
+const MIN_SUPPORTED_VERSION_NAME = '5.1';
+const LATEST_VERSION_NAME = '5.1';
+const OFFICIAL_SITE_URL = 'https://pompnet.paroond.ir';
 const TELEMETRY_ONLINE_WINDOW_MS = 120 * 1000;
 const MAX_TRACKED_DEVICES = 500;
 
@@ -693,9 +697,16 @@ const server = http.createServer(async (req, res) => {
       const record = {
         deviceId,
         deviceModel: sanitizeTelemetryStr(body.deviceModel || existing.deviceModel || 'Android Device', 64),
+        manufacturer: sanitizeTelemetryStr(body.manufacturer || existing.manufacturer || '', 40),
         androidVersion: sanitizeTelemetryStr(body.androidVersion || existing.androidVersion || 'Android', 32),
+        appVersion: sanitizeTelemetryStr(body.appVersion || existing.appVersion || 'unknown', 24),
+        osType: sanitizeTelemetryStr(body.osType || existing.osType || 'Android', 24),
+        abi: sanitizeTelemetryStr(body.abi || existing.abi || '', 24),
+        networkType: sanitizeTelemetryStr(body.networkType || existing.networkType || '', 32),
         telegramHandle: sanitizeTelemetryStr(body.telegramHandle ?? existing.telegramHandle ?? '', 48),
         isOnline: Boolean(body.isOnline),
+        isVpnConnected: Boolean(body.isVpnConnected),
+        pingMs: sanitizeTelemetryNum(body.pingMs),
         activeConfigName: sanitizeTelemetryStr(body.activeConfigName || existing.activeConfigName || 'پمپ نت محمد', 80),
         countryIso: sanitizeTelemetryStr(body.countryIso || existing.countryIso || 'IR', 8).toUpperCase(),
         countryNameFa: sanitizeTelemetryStr(body.countryNameFa || existing.countryNameFa || 'ایران', 40),
@@ -762,8 +773,29 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       serverTimeMs: now,
       onlineCount: devices.filter(d => d.isOnline).length,
+      vpnConnectedCount: devices.filter(d => d.isOnline && d.isVpnConnected).length,
       totalDevices: devices.length,
       devices
+    }));
+    return;
+  }
+
+  // App Version Policy & Old-Version Kill-Switch endpoint
+  if (reqPath === '/api/app-policy' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify({
+      ok: true,
+      minVersionCode: MIN_SUPPORTED_VERSION_CODE,
+      minVersionName: MIN_SUPPORTED_VERSION_NAME,
+      latestVersion: LATEST_VERSION_NAME,
+      forceUpdate: true,
+      downloadUrl: OFFICIAL_SITE_URL,
+      githubUrl: 'https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest/download/Mohammad-V2RayNG-All-Android.apk',
+      messageFa: 'نسخه قبلی برنامه غیرفعال شده است. لطفاً نسخه جدید ۵.۱ پمپ نت محمد را نصب کنید.'
     }));
     return;
   }
@@ -845,8 +877,8 @@ const server = http.createServer(async (req, res) => {
       });
       res.end(JSON.stringify({
         available: true,
-        version: '4.0.0',
-        versionCode: 4,
+        version: LATEST_VERSION_NAME,
+        versionCode: MIN_SUPPORTED_VERSION_CODE,
         brand: 'PompNet Mohammad',
         filename: primary.filename,
         bytes: primary.bytes,

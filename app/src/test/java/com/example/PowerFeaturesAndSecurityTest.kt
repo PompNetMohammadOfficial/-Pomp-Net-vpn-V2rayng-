@@ -181,6 +181,8 @@ class PowerFeaturesAndSecurityTest {
             }
         }
 
+        composeTestRule.onNodeWithTag("configs_tab_free").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("drag_handle_2", useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNodeWithTag("server_tcp_ping_button_2").performClick()
         assertEquals(2L, tcpClickedId)
@@ -290,7 +292,7 @@ class PowerFeaturesAndSecurityTest {
     }
 
     @Test
-    fun `SplashScreen renders PM badge, creator bio card, glowing fast progress bar, and enter button`() {
+    fun `SplashScreen renders beating red heart, brand showcase, live ECG waveform, and enter button`() {
         var finished = false
         composeTestRule.setContent {
             PompNetTheme(colorTheme = AppColorTheme.POMP_DEFAULT) {
@@ -299,13 +301,10 @@ class PowerFeaturesAndSecurityTest {
         }
 
         composeTestRule.onNodeWithTag("pomp_splash_screen").assertIsDisplayed()
-        composeTestRule.onNodeWithText("PompNet Mohammad").assertIsDisplayed()
-        composeTestRule.onNodeWithText("PM").assertIsDisplayed()
-        runCatching { composeTestRule.onNodeWithText("معرفی خالق برنامه : آقا محمد").performScrollTo() }
-        composeTestRule.onNodeWithText("معرفی خالق برنامه : آقا محمد").assertIsDisplayed()
-        runCatching { composeTestRule.onNodeWithTag("splash_progress_percent").performScrollTo() }
-        composeTestRule.onNodeWithTag("splash_progress_percent").assertIsDisplayed()
-        runCatching { composeTestRule.onNodeWithTag("splash_enter_now_button").performScrollTo() }
+        composeTestRule.onNodeWithTag("splash_beating_heart_header").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("splash_top_red_heart", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("splash_progress_percent").assertExists()
+        composeTestRule.onNodeWithTag("splash_ecg_waveform").assertExists()
         composeTestRule.onNodeWithTag("splash_enter_now_button").assertIsDisplayed().performClick()
         assertTrue(finished)
     }

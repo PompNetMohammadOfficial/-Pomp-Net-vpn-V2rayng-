@@ -10,6 +10,8 @@ import com.example.PompApplication
 import com.example.ai.PompNetAiService
 import com.example.core.AppSecurityManager
 import com.example.core.AppSelfUpdater
+import com.example.core.AppVersionGuard
+import com.example.core.AppVersionPolicyState
 import com.example.core.ConfigParser
 import com.example.core.CoreLogManager
 import com.example.core.ReleaseApkAsset
@@ -224,7 +226,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _autoFailoverEnabled = MutableStateFlow(appPrefs.getBoolean("auto_failover_enabled", true))
     val autoFailoverEnabled: StateFlow<Boolean> = _autoFailoverEnabled.asStateFlow()
 
-    private val _dailyAutoUpdateEnabled = MutableStateFlow(appPrefs.getBoolean("daily_auto_update_enabled", true))
+    private val _dailyAutoUpdateEnabled = MutableStateFlow(appPrefs.getBoolean("daily_auto_update_enabled", false))
     val dailyAutoUpdateEnabled: StateFlow<Boolean> = _dailyAutoUpdateEnabled.asStateFlow()
 
     private val _lastDailyFreeSyncMs = MutableStateFlow(appPrefs.getLong("last_daily_free_sync_ms", 0L))
@@ -283,9 +285,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var lastAppEntryPingMs: Long = 0L
 
     val ownerTelemetry: StateFlow<OwnerTelemetryState> = OwnerTelemetryManager.state
+    val appVersionPolicy: StateFlow<AppVersionPolicyState> = AppVersionGuard.policyState
 
     init {
         OwnerTelemetryManager.loadState(application)
+        viewModelScope.launch {
+            runCatching { AppVersionGuard.refreshPolicy() }
+        }
         // Automated server sorting functionality: refreshes every 30 minutes, prioritizing lowest latency via ICMP/TCP ping checker
         viewModelScope.launch {
             delay(4000L)
@@ -316,30 +322,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             delay(1200L)
             runCatching { repository.autoUpdateDueSubscriptions() }
         }
-        viewModelScope.launch {
-            delay(1500L)
-            runCatching { syncDailyFreeConfigsIfDue(force = false) }
-            // 1-second countdown ticker; only emits changes when enabled & value changes
-            while (true) {
-                if (_dailyAutoUpdateEnabled.value) {
-                    val intervalSec = _freeSyncIntervalSeconds.value.coerceAtLeast(60L)
-                    val lastSync = _lastDailyFreeSyncMs.value
-                    val elapsedSec = if (lastSync > 0L) {
-                        ((System.currentTimeMillis() - lastSync) / 1000L).coerceAtLeast(0L)
-                    } else {
-                        0L
-                    }
-                    val remaining = (intervalSec - elapsedSec).coerceAtLeast(0L)
-                    if (_nextFreeSyncCountdownSec.value != remaining) {
-                        _nextFreeSyncCountdownSec.value = remaining
-                    }
-                    if (remaining == 0L && !_isFetchingFreeConfigs.value) {
-                        runCatching { syncDailyFreeConfigsIfDue(force = false) }
-                    }
-                }
-                delay(1000L)
-            }
-        }
+        // Free configs are strictly manual-update only (triggered from the Configs screen Free tab/menu).
         viewModelScope.launch {
             sessionState.collect { state ->
                 val prevStatus = lastObservedVpnStatus
@@ -1676,13 +1659,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 OwnerTelemetryManager.recordHeartbeat(
                     context = getApplication(),
-                    isOnline = connected,
+                    isOnline = true,
                     activeConfig = selectedServer.value?.name ?: sessionState.value.activeServerName,
                     exitIp = info.ip.takeIf { it.isNotBlank() },
                     countryIso = info.countryCode.takeIf { it.length == 2 },
                     countryName = info.countryName.takeIf { it.isNotBlank() },
                     city = info.city.takeIf { it.isNotBlank() },
-                    isp = info.isp.takeIf { it.isNotBlank() }
+                    isp = info.isp.takeIf { it.isNotBlank() },
+                    isVpnConnected = connected,
+                    pingMs = sessionState.value.stats.pingMs
                 )
             } finally {
                 _isCheckingExitIp.value = false
@@ -1786,16 +1771,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val currentStatus = sessionState.value.status
             val activeSrv = selectedServer.value ?: repository.getSelectedServer()
             val currentExit = _exitIpInfo.value
+            runCatching { AppVersionGuard.refreshPolicy() }
             runCatching {
                 OwnerTelemetryManager.recordHeartbeat(
                     context = appCtx,
-                    isOnline = currentStatus == VpnStatus.CONNECTED,
+                    isOnline = true,
                     activeConfig = activeSrv?.name ?: sessionState.value.activeServerName,
                     exitIp = currentExit?.ip?.takeIf { it.isNotBlank() },
                     countryIso = currentExit?.countryCode?.takeIf { it.length == 2 },
                     countryName = currentExit?.countryName?.takeIf { it.isNotBlank() },
                     city = currentExit?.city?.takeIf { it.isNotBlank() },
-                    isp = currentExit?.isp?.takeIf { it.isNotBlank() }
+                    isp = currentExit?.isp?.takeIf { it.isNotBlank() },
+                    isVpnConnected = currentStatus == VpnStatus.CONNECTED,
+                    pingMs = sessionState.value.stats.pingMs
                 )
             }
 
@@ -2337,8 +2325,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw ce
             } catch (t: Throwable) {
                 CoreLogManager.e("ConnectFastest", "Error: ${t.message}")
-                showToastSafe(context, t.localizedMessage ?: "خطا در اتصال به سریع‌ترین سرور", Toast.LENGTH_SHORT)
             }
+        }
+    }
+
+    /**
+     * Enables real Turbo Speed Mode Xray optimizations, probes all Paid/Exclusive servers
+     * (پمپ نت محمد) on the current network, selects the lowest-latency/fastest node, and connects.
+     */
+    fun connectFastestPaidServerTurbo(context: Context) {
+        viewModelScope.launch {
+            try {
+                // Enable real Turbo Speed Mode optimizations for weak/slow connections
+                val turboSettings = _routingSettings.value.copy(
+                    turboSpeedMode = true,
+                    enableFragment = true
+                )
+                _routingSettings.value = turboSettings
+                repository.saveRoutingSettings(turboSettings)
+
+                val protIds = currentProtectedSubIds()
+                val paidList = allServers.value.filter {
+                    ExclusiveSubscriptions.isProtectedServer(it, protIds) &&
+                        V2rayConfigGenerator.validateServerConfig(it) == null
+                }
+                if (paidList.isEmpty()) {
+                    repository.autoUpdateDueSubscriptions()
+                    return@launch
+                }
+
+                _isTestingAll.value = true
+                val ids = paidList.map { it.id }.toSet()
+                _testingServerIds.value = _testingServerIds.value + ids
+                try {
+                    repository.testAllLatencies(paidList)
+                } finally {
+                    _testingServerIds.value = _testingServerIds.value - ids
+                    _isTestingAll.value = false
+                }
+
+                val refreshedPaid = allServers.value.filter {
+                    ExclusiveSubscriptions.isProtectedServer(it, protIds) &&
+                        V2rayConfigGenerator.validateServerConfig(it) == null
+                }
+                val fastest = refreshedPaid
+                    .filter { it.lastLatency > 0L }
+                    .minByOrNull { it.lastLatency }
+                    ?: refreshedPaid.firstOrNull()
+                    ?: paidList.first()
+
+                repository.selectServer(fastest.id)
+                startVpnSafely(context, fastest.id)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                CoreLogManager.e("ConnectFastestPaidTurbo", "Error: ${t.message}")
+            }
+        }
+    }
+
+    fun refreshAppVersionPolicy() {
+        viewModelScope.launch {
+            runCatching { AppVersionGuard.refreshPolicy() }
         }
     }
 
@@ -2608,7 +2656,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshOwnerTelemetry(ownerPin: String = "9990") {
+    fun refreshOwnerTelemetry(ownerPin: String = "139098") {
         viewModelScope.launch {
             OwnerTelemetryManager.fetchLiveConnectedUsers(getApplication(), ownerPin)
         }

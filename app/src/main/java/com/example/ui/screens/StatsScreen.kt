@@ -830,10 +830,16 @@ fun StatsScreen(
                                 )
                                 StatsTelegramButton(
                                     modifier = Modifier.weight(1f),
-                                    title = if (isEn) "Channel 2" else "کانال رسمی ۲",
-                                    handle = "@polpnet",
-                                    color = palette.secondaryAccent,
-                                    onClick = { openStatsTelegram(context, "polpnet") }
+                                    title = if (isEn) "Official Website" else "وب‌سایت رسمی",
+                                    handle = "pompnet.paroond.ir",
+                                    color = palette.violetAccent,
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://pompnet.paroond.ir"))
+                                            )
+                                        }
+                                    }
                                 )
                             }
 

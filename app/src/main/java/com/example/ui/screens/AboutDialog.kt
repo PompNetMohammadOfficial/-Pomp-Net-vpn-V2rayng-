@@ -196,14 +196,14 @@ fun AboutDialog(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Designed by MR: Mohammad Nazi",
+                        text = "PompNet Mohammad • پمپ نت محمد",
                         color = palette.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "x-ui panel | سریع، امن، پایدار",
+                        text = "سریع، امن، پایدار • نسخه ${com.example.BuildConfig.VERSION_NAME}",
                         color = palette.primaryAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -218,7 +218,7 @@ fun AboutDialog(
                     ) {
                         TelegramIcon(size = 18.dp, tint = Color.White)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("💬 پشتیبانی تیم پمپ‌نت (@NovaTunneli)", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("💬 پشتیبانی رسمی (@NovaTunneli)", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -232,7 +232,7 @@ fun AboutDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("💬 لینک گپ مجموعه (@pompnett)", fontSize = 11.sp, color = palette.primaryAccent)
+                        Text("💬 گپ رسمی مجموعه (@pompnett)", fontSize = 11.sp, color = palette.primaryAccent)
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -254,13 +254,13 @@ fun AboutDialog(
                     OutlinedButton(
                         onClick = {
                             try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/polpnet"))
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://pompnet.paroond.ir"))
                                 context.startActivity(intent)
                             } catch (_: Exception) {}
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("⚡ کانال دوم مجموعه (@polpnet)", fontSize = 11.sp, color = palette.violetAccent)
+                        Text("⚡ وب‌سایت رسمی (pompnet.paroond.ir)", fontSize = 11.sp, color = palette.violetAccent, fontWeight = FontWeight.Bold)
                     }
                 }
 

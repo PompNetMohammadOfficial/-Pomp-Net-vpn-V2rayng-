@@ -49,7 +49,8 @@ data class VpnRoutingSettings(
     val warpChainEndpoint: String = "162.159.192.1",
     val warpChainPort: Int = 2408,
     val warpChainAddress: String = "172.16.0.2/32",
-    val warpChainReserved: String = ""
+    val warpChainReserved: String = "",
+    val turboSpeedMode: Boolean = false
 )
 
 object V2rayConfigGenerator {
@@ -211,7 +212,7 @@ object V2rayConfigGenerator {
         // 2. Stats & Policy (required for Libv2ray queryAllOutboundTrafficStats)
         if (!forDelayTest) {
             root.put("stats", JSONObject())
-            root.put("policy", buildDefaultPolicy())
+            root.put("policy", buildDefaultPolicy(settings.turboSpeedMode))
         }
 
         val effectiveBypassLan = settings.bypassLan && settings.routingMode != "GLOBAL_PROXY"
@@ -406,9 +407,9 @@ object V2rayConfigGenerator {
                         val safePackets = settings.fragmentPackets.trim().let {
                             if (it.isBlank() || it.equals("tlshello", ignoreCase = true)) "1-3" else it
                         }
-                        put("packets", safePackets)
-                        put("length", settings.fragmentLength.ifBlank { "50-100" })
-                        put("interval", settings.fragmentInterval.ifBlank { "10-20" })
+                        put("packets", if (settings.turboSpeedMode) "1-2" else safePackets)
+                        put("length", if (settings.turboSpeedMode) "40-90" else settings.fragmentLength.ifBlank { "50-100" })
+                        put("interval", if (settings.turboSpeedMode) "1-5" else settings.fragmentInterval.ifBlank { "10-20" })
                     })
                 })
                 put("streamSettings", JSONObject().apply {
@@ -701,14 +702,17 @@ object V2rayConfigGenerator {
         routing.put("rules", cleanedRules)
     }
 
-    private fun buildDefaultPolicy(): JSONObject {
+    private fun buildDefaultPolicy(turboSpeedMode: Boolean = false): JSONObject {
         return JSONObject().apply {
             put("levels", JSONObject().apply {
                 put("8", JSONObject().apply {
-                    put("connIdle", 300)
-                    put("downlinkOnly", 1)
-                    put("handshake", 4)
-                    put("uplinkOnly", 1)
+                    put("connIdle", if (turboSpeedMode) 180 else 300)
+                    put("downlinkOnly", if (turboSpeedMode) 0 else 1)
+                    put("handshake", if (turboSpeedMode) 2 else 4)
+                    put("uplinkOnly", if (turboSpeedMode) 0 else 1)
+                    if (turboSpeedMode) {
+                        put("bufferSize", 512)
+                    }
                 })
             })
             put("system", JSONObject().apply {
@@ -1223,18 +1227,28 @@ object V2rayConfigGenerator {
             }
         } ?: false
 
+        val keepAliveIdle = if (settings.turboSpeedMode) 15 else 30
+        val keepAliveInterval = if (settings.turboSpeedMode) 5 else 10
         if (useFragment && !hasPerConfigFinalmask) {
             stream.put("sockopt", JSONObject().apply {
                 put("dialerProxy", "fragment")
                 put("tcpNoDelay", true)
-                put("tcpKeepAliveIdle", 30)
-                put("tcpKeepAliveInterval", 10)
+                put("tcpKeepAliveIdle", keepAliveIdle)
+                put("tcpKeepAliveInterval", keepAliveInterval)
+                if (settings.turboSpeedMode) {
+                    put("tcpFastOpen", true)
+                    put("tcpUserTimeout", 10000)
+                }
             })
         } else {
             stream.put("sockopt", JSONObject().apply {
                 put("tcpNoDelay", true)
-                put("tcpKeepAliveIdle", 30)
-                put("tcpKeepAliveInterval", 10)
+                put("tcpKeepAliveIdle", keepAliveIdle)
+                put("tcpKeepAliveInterval", keepAliveInterval)
+                if (settings.turboSpeedMode) {
+                    put("tcpFastOpen", true)
+                    put("tcpUserTimeout", 10000)
+                }
             })
         }
 

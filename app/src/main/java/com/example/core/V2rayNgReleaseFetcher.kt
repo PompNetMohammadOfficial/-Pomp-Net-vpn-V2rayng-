@@ -56,12 +56,12 @@ object V2rayNgReleaseFetcher {
     const val POMPNET_DOWNLOAD_PREFIX = OfficialDownloadSites.GITHUB_DOWNLOAD_PREFIX
     const val POMPNET_RELEASE_PAGE_PREFIX = "${OfficialDownloadSites.GITHUB_REPO_URL}/releases/"
 
-    private val ALL_TRUSTED_DOWNLOAD_PREFIXES = listOf(
-        TRUSTED_DOWNLOAD_PREFIX,
-        POMPNET_DOWNLOAD_PREFIX,
-        "${OfficialDownloadSites.WEB_PORTAL_PRE_URL}/",
-        "${OfficialDownloadSites.WEB_PORTAL_DEV_URL}/"
-    )
+    private val ALL_TRUSTED_DOWNLOAD_PREFIXES = buildList {
+        add(TRUSTED_DOWNLOAD_PREFIX)
+        add(POMPNET_DOWNLOAD_PREFIX)
+        add("${OfficialDownloadSites.OFFICIAL_WEBSITE_URL}/")
+        OfficialDownloadSites.INTERNAL_TELEMETRY_URLS.forEach { add("${it.trimEnd('/')}/") }
+    }
 
     private val defaultClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

@@ -18,10 +18,10 @@ android {
     applicationId = "com.pompnet.mrv2rayng"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "4.0.0"
+    versionCode = 510
+    versionName = "5.1"
 
-    val releaseTagProp = (System.getenv("POMPNET_RELEASE_TAG") ?: "v4.0.0")
+    val releaseTagProp = (System.getenv("POMPNET_RELEASE_TAG") ?: "v5.1")
       .replace("\"", "")
     buildConfigField("String", "BUILT_RELEASE_TAG", "\"$releaseTagProp\"")
 

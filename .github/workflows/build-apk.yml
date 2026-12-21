@@ -61,7 +61,7 @@ jobs:
 
       - name: Build Universal Debug APK & Play Store AAB Bundle
         env:
-          POMPNET_RELEASE_TAG: "v4.0.${{ github.run_number }}"
+          POMPNET_RELEASE_TAG: "v5.1.${{ github.run_number }}"
         run: ./gradlew :app:assembleDebug :app:bundleDebug --no-daemon
 
       - name: Package & Sign Universal + ABI-Split APKs and AAB Bundle
@@ -142,12 +142,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v4.0.${{ github.run_number }}"
+          TAG="v5.1.${{ github.run_number }}"
           NOTES=$(cat <<'EOF'
-          ### 🚀 PompNet Mohammad v4.0.0 — Automated GitHub Release
+          ### 🚀 PompNet Mohammad v5.1 — Automated GitHub Release
           کدنویسی و طراحی اختصاصی مجموعه **پمپ‌نت محمد (PompNet Mohammad)**
 
-          - **ویژگی‌های نسخه ۴.۰.۰:** نام و برند رسمی **PompNet Mohammad** با لوگوی جدید، سیستم **بروزرسانی و نصب مستقیم نسخه جدید داخل اپ (`ⓘ` و مرکز دانلود)** همراه با نشان نئونی آپدیت (پاک‌شونده بعد از نصب)، **اشتراک اختصاصی «پمپ نت محمد» پین اول، قفل و آپدیت خودکار**، **پنل آمار مالک با پایش ۱۰۰٪ واقعی کاربران متصل در جهان (PIN: 9990)**، **حذف کامل اعلان‌های دوره‌ای و بنر سر صفحه** و **تست پینگ خودکار به محض ورود به اپ**
+          - **ویژگی‌های نسخه ۵.۱:** تفکیک کامل **کانفیگ‌های پولی/اختصاصی** (آپدیت خودکار + انتخاب هوشمند سریع‌ترین سرور با **حالت توربو سرعت**) و **کانفیگ‌های رایگان** (فقط دکمه آپدیت دستی)، صفحه ورود جدید با **قلب قرمز تپنده + ۳ نمایش متحرک برند + نمودار زنده ضربان قلب (ECG)**، دکمه جدید **حمایت از پروژه** در نوار پایین (`6280-2313-1160-5819` آقای محمدی)، **وب‌سایت رسمی جدید `pompnet.paroond.ir`**، حذف کامل لینک‌های خراب و برندهای متفرقه، حذف کامل اعلان‌های روی صفحه، **مسدودسازی سخت نسخه‌های قدیمی‌تر از ۵.۱** و **پنل آمار واقعی مالک** با مشخصات کامل گوشی‌ها و سیستم‌های متصل (قفل با PIN اختصاصی مالک)
           - **`Mohammad-V2RayNG-All-Android.apk`** — نسخه همه‌کاره تمام گوشی‌ها (`armeabi-v7a` + `arm64-v8a` + `x86` + `x86_64`، امضای سه‌گانه v1+v2+v3 برای اندروید ۷ تا ۱۶)
           - **`Mohammad-V2RayNG-arm64.apk`** — ARM64-v8a (سبک و بهینه برای گوشی‌های جدید)
           - **`Mohammad-V2RayNG-armv7.apk`** — ARMv7 (مخصوص گوشی‌های ۳۲ بیتی)
@@ -203,7 +203,7 @@ jobs:
           cp -r /tmp/gh-site/* .
           touch .nojekyll
           git add -A
-          git commit -m "Deploy PompNet Mohammad v4.0.0 website to GitHub Pages [skip ci]" || true
+          git commit -m "Deploy PompNet Mohammad v5.1 website to GitHub Pages [skip ci]" || true
           git branch -M gh-pages
           git push -u origin gh-pages --force
 

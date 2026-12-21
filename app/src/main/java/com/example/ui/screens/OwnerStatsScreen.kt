@@ -94,7 +94,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val OWNER_ACCESS_PIN = "9990"
+private const val OWNER_ACCESS_PIN = "139098"
 
 @Composable
 fun OwnerStatsScreen(
@@ -984,12 +984,18 @@ private fun UserDeviceCardItem(
             }
         }
 
-        // Device Model & OS
+        // Device Model, OS, ABI & Live App Version
         Text(
-            text = "📱 مدل دستگاه: ${device.deviceModel} (${device.androidVersion})",
+            text = "📱 مدل دستگاه: ${device.deviceModel} (${device.osType} • ${device.androidVersion}${if (device.abi.isNotBlank()) " • ${device.abi}" else ""})",
             color = palette.textPrimary,
-            fontSize = 12.sp,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "🧩 نسخه اپ: v${device.appVersion.ifBlank { "—" }}${if (device.networkType.isNotBlank()) " • شبکه: ${device.networkType}" else ""}${if (device.isVpnConnected) " • 🟢 VPN متصل" else " • ⚪ VPN قطع"}${if (device.pingMs > 0L) " • ${device.pingMs}ms" else ""}",
+            color = palette.primaryAccent,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold
         )
 
         // Telegram Handle with Clickable Link

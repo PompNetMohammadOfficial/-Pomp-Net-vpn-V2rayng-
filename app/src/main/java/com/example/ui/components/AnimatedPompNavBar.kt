@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
@@ -85,6 +86,7 @@ fun AnimatedPompNavBar(
     val leftItems = remember(strings) {
         listOf(
             PompNavItem(NavTab.VIP_PURCHASE, strings.navVip, "VIP", Icons.Default.Diamond, "nav_tab_vip"),
+            PompNavItem(NavTab.PROJECT_SUPPORT, strings.navSupport, strings.navSupport, Icons.Default.Favorite, "nav_tab_support"),
             PompNavItem(NavTab.SETTINGS, strings.navSettings, strings.navSettings, Icons.Default.Settings, "nav_tab_settings"),
             PompNavItem(NavTab.SUBSCRIPTIONS, strings.navSubscriptions, strings.navSubscriptions, Icons.Default.Subscriptions, "nav_tab_subscriptions"),
             PompNavItem(NavTab.OWNER_STATS, strings.navOwnerStats, strings.navOwnerStats, Icons.Default.AdminPanelSettings, "nav_tab_owner_stats")
@@ -245,8 +247,8 @@ private fun NavStandardTabButton(
         Text(
             text = item.displayLabel,
             color = tintColor,
-            fontSize = 6.2.sp,
-            letterSpacing = (-0.3).sp,
+            fontSize = 5.6.sp,
+            letterSpacing = (-0.35).sp,
             fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
@@ -314,8 +316,8 @@ private fun NavCenterMTabButton(
         Text(
             text = item.displayLabel,
             color = tintColor,
-            fontSize = 6.2.sp,
-            letterSpacing = (-0.3).sp,
+            fontSize = 5.6.sp,
+            letterSpacing = (-0.35).sp,
             fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,

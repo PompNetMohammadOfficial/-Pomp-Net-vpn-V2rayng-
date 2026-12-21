@@ -621,92 +621,73 @@ class ProductionFixesAndFeaturesTest {
     }
 
     @Test
-    fun `exclusive subscription fallbacks parse completely with pqv cs finalmask and mixed-in fixes`() {
+    fun `exclusive subscription fallback 5 parses cleanly and legacy dead or removed links are flagged for purge`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val sub1Raw = context.resources.openRawResource(com.example.R.raw.exclusive_sub1_fallback).bufferedReader().use { it.readText() }
-        val sub2Raw = context.resources.openRawResource(com.example.R.raw.exclusive_sub2_fallback).bufferedReader().use { it.readText() }
-        val sub3Raw = context.resources.openRawResource(com.example.R.raw.exclusive_sub3_fallback).bufferedReader().use { it.readText() }
+        val sub5Raw = context.resources.openRawResource(com.example.R.raw.exclusive_sub5_fallback).bufferedReader().use { it.readText() }
+        val parsed5 = ConfigParser.parseSubscriptionContent(sub5Raw, 5L)
+        assertTrue("Active پمپ نت محمد fallback must contain live configs", parsed5.isNotEmpty())
 
-        val parsed1 = ConfigParser.parseSubscriptionContent(sub1Raw, 1L)
-        assertEquals("Sorcekade fallback must skip 127.0.0.1:3 info node and parse all 23 real servers", 23, parsed1.size)
-        val pqvNode = parsed1.firstOrNull { it.realitySettings.contains("pqv=") }
-        assertNotNull("Sorcekade node with pqv (mldsa65Verify) must be preserved", pqvNode)
-        val pqvJson = JSONObject(V2rayConfigGenerator.generateJson(pqvNode!!, VpnRoutingSettings(), forDelayTest = false))
-        val realityObj = pqvJson.getJSONArray("outbounds").getJSONObject(0)
-            .getJSONObject("streamSettings").getJSONObject("realitySettings")
-        assertTrue("mldsa65Verify must be emitted from pqv", realityObj.optString("mldsa65Verify").isNotBlank())
-
-        val parsed2 = ConfigParser.parseSubscriptionContent(sub2Raw, 2L)
-        assertEquals("Workers raw fallback must parse 8 servers", 8, parsed2.size)
-        val fmNode = parsed2.firstOrNull { it.realitySettings.contains("fmb64=") }
-        assertNotNull("Workers raw node with finalmask (fm) and cipherSuites (cs) must be parsed", fmNode)
-        val fmJson = JSONObject(V2rayConfigGenerator.generateJson(fmNode!!, VpnRoutingSettings(enableFragment = true), forDelayTest = false))
-        val proxyStream = fmJson.getJSONArray("outbounds").getJSONObject(0).getJSONObject("streamSettings")
-        assertTrue("finalmask JSON must be emitted in streamSettings", proxyStream.has("finalmask"))
-        assertTrue("cipherSuites must be emitted in tlsSettings", proxyStream.getJSONObject("tlsSettings").optString("cipherSuites").isNotBlank())
-        assertFalse(
-            "When finalmask is present on outbound, redundant dialerProxy='fragment' must not be injected",
-            proxyStream.optJSONObject("sockopt")?.optString("dialerProxy") == "fragment"
-        )
-
-        val parsed3 = ConfigParser.parseSubscriptionContent(sub3Raw, 3L)
-        assertEquals("Workers fragment JSON fallback must parse 12 CUSTOM profiles", 12, parsed3.size)
-        val fragRuntime = JSONObject(V2rayConfigGenerator.generateJson(parsed3.first(), VpnRoutingSettings(localSocksPort = 10808), forDelayTest = false))
-        val inbounds = fragRuntime.getJSONArray("inbounds")
-        val port10808Inbounds = (0 until inbounds.length()).map { inbounds.getJSONObject(it) }.filter { it.optInt("port") == 10808 }
-        assertEquals("CUSTOM mixed-in on port 10808 must deduplicate instead of colliding with duplicate 10808 inbound", 1, port10808Inbounds.size)
-        assertEquals("mixed-in", port10808Inbounds.first().getString("tag"))
-
-        val fragDelay = JSONObject(V2rayConfigGenerator.generateJson(parsed3.first(), VpnRoutingSettings(localSocksPort = 10808), forDelayTest = true))
-        val delayRules = fragDelay.getJSONObject("routing").getJSONArray("rules")
-        for (i in 0 until delayRules.length()) {
-            val tags = delayRules.getJSONObject(i).optJSONArray("inboundTag")
-            if (tags != null) {
-                for (j in 0 until tags.length()) {
-                    val t = tags.getString(j)
-                    assertFalse("forDelayTest must strip removed inboundTag '$t'", t == "mixed-in" || t == "dns-in")
-                }
-            }
-        }
+        assertTrue(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "Old", url = "https://panel.sorcekade.ir:2096/sub")))
+        assertTrue(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "Old", url = "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/raw")))
+        assertTrue(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "MSN", url = "https://raw.githubusercontent.com/MSN-GUARD/sub/main/config.txt")))
+        assertTrue(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "Nazi VPN", url = "https://example.org/sub")))
+        assertTrue(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "سرور هلیوم", url = "https://example.org/sub")))
+        assertFalse(com.example.core.ExclusiveSubscriptions.isLegacyRemovedSubscription(Subscription(name = "پمپ نت محمد", url = com.example.core.ExclusiveSubscriptions.SPECS.first().url)))
     }
 
     @Test
-    fun `repository purges legacy MoeinVenom sub and seeds 4 exclusive subscriptions with پمپ نت محمد 1st locked`() = runBlocking {
+    fun `repository purges legacy or dead subs and seeds 1 live locked exclusive subscription پمپ نت محمد`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = AppDatabase.getDatabase(context)
-        val repo = VpnRepository(db.serverDao(), db.subscriptionDao(), context)
 
-        // Seed a legacy MoeinVenom subscription and server to prove upgrade cleanup removes them
+        // Seed legacy/dead subscriptions before constructing VpnRepository
         val legacySubId = db.subscriptionDao().insertSubscription(
             Subscription(
                 name = "سرور اختصاصی تانل ۱ MoeinVenom",
                 url = "https://www.speedur.org:2096/sub/djMsMTg3NjM1NiwxNzk3MDExNjYx.6ZG7t_vnO-y8uQgu9Jx9dBwTYFD69W9A8RfNV4pYZwo"
             )
         )
+        val deadSubId = db.subscriptionDao().insertSubscription(
+            Subscription(
+                name = "اختصاصی اپ ۱",
+                url = "https://panel.sorcekade.ir:2096/sub22-dead"
+            )
+        )
         db.serverDao().insertServer(
             ServerConfig(
-                name = "🇩🇪 سرور اختصاصی تانل ۱ MoeinVenom • سرور ۱",
+                name = "🇩🇪 سرور قدیمی",
                 protocol = "VLESS",
                 server = "old.example",
                 port = 443,
                 subscriptionId = legacySubId
             )
         )
+        db.serverDao().insertServer(
+            ServerConfig(
+                name = "🇫🇷 سرور قطع‌شده",
+                protocol = "VLESS",
+                server = "dead.example",
+                port = 443,
+                subscriptionId = deadSubId
+            )
+        )
 
+        val repo = VpnRepository(db.serverDao(), db.subscriptionDao(), context)
         repo.ensureExclusiveSubscriptionsInitialized()
 
         val subs = db.subscriptionDao().getAllSubscriptions().first()
             .sortedBy { com.example.core.ExclusiveSubscriptions.displaySortPriority(it) }
-        assertEquals(4, subs.size)
+        assertEquals(1, subs.size)
         assertEquals("پمپ نت محمد", subs[0].name)
         assertTrue(subs[0].autoUpdate)
         subs.forEach { sub ->
             assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedSubscription(sub))
-            assertTrue(sub.name.startsWith("اختصاصی اپ") || sub.name == "پمپ نت محمد")
             assertFalse(
                 "Protected sub name must not contain removed brand or external domain",
                 sub.name.contains("moein", true) ||
                     sub.name.contains("venom", true) ||
+                    sub.name.contains("nazi", true) ||
+                    sub.name.contains("helium", true) ||
                     sub.name.contains("sorcekade", true) ||
                     sub.name.contains("workers.dev", true) ||
                     sub.name.contains("speedur", true) ||
@@ -715,24 +696,25 @@ class ProductionFixesAndFeaturesTest {
         }
 
         val servers = db.serverDao().getAllServersSnapshot()
-        assertTrue("Exclusive subs should seed at least 40 fallback servers", servers.size >= 40)
+        assertTrue("Active پمپ نت محمد sub should seed fallback servers", servers.isNotEmpty())
         servers.forEach { srv ->
-            assertTrue(srv.name.contains("اختصاصی اپ") || srv.name.contains("پمپ نت محمد"))
+            assertTrue("Unexpected server name: '${srv.name}' (subId=${srv.subscriptionId})", srv.name.contains("پمپ نت محمد"))
             assertFalse(
-                "Sanitized name must not leak domains or MoeinVenom",
+                "Sanitized name must not leak domains or legacy brands",
                 srv.name.contains("moein", true) ||
-                    srv.name.contains("abol", true) ||
+                    srv.name.contains("nazi", true) ||
+                    srv.name.contains("helium", true) ||
                     srv.name.contains("workers.dev", true) ||
                     srv.name.contains("speedur", true) ||
                     srv.name.contains("paroond", true)
             )
         }
 
-        // Verify delete, edit, duplicate are blocked on protected items including پمپ نت محمد
+        // Verify delete, edit, duplicate are blocked on protected پمپ نت محمد items
         val pompMohammadSub = subs[0]
         val firstServer = servers.first()
         repo.deleteSubscription(pompMohammadSub, deleteServers = true)
-        assertEquals(4, db.subscriptionDao().getAllSubscriptions().first().size)
+        assertEquals(1, db.subscriptionDao().getAllSubscriptions().first().size)
 
         val beforeMutationCount = servers.size
         repo.deleteServer(firstServer)
@@ -813,15 +795,12 @@ class ProductionFixesAndFeaturesTest {
         assertEquals("🇫🇷 پمپ نت محمد • سرور ۱", sanitizedPompMohammad[0].name)
         assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedDisplayName(sanitizedPompMohammad[0].name, 5))
 
-        assertEquals(4, com.example.core.ExclusiveSubscriptions.SPECS.size)
-        assertEquals("پمپ نت محمد", com.example.core.ExclusiveSubscriptions.SPECS[0].linkBadgeFa)
-        assertEquals("لینک اشتراک ۱", com.example.core.ExclusiveSubscriptions.SPECS[1].linkBadgeFa)
-        assertEquals("لینک اشتراک ۲", com.example.core.ExclusiveSubscriptions.SPECS[2].linkBadgeFa)
-        assertEquals("لینک اشتراک ۳", com.example.core.ExclusiveSubscriptions.SPECS[3].linkBadgeFa)
+        assertEquals(1, com.example.core.ExclusiveSubscriptions.SPECS.size)
+        assertEquals("پمپ نت محمد • اختصاصی", com.example.core.ExclusiveSubscriptions.SPECS[0].linkBadgeFa)
     }
 
     @Test
-    fun `OwnerStatsScreen enforces PIN 9990, displays real telemetry, and saves Telegram handle`() {
+    fun `OwnerStatsScreen enforces PIN 139098, rejects old PIN 9990, displays real telemetry, and saves Telegram handle`() {
         var savedHandle = ""
         composeRule.setContent {
             PompNetTheme {
@@ -852,12 +831,12 @@ class ProductionFixesAndFeaturesTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_stats_screen").assertIsDisplayed()
-        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("787439")
+        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("9990")
         composeRule.onNodeWithTag("owner_unlock_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_pin_error").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("9990")
+        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("139098")
         composeRule.onNodeWithTag("owner_unlock_button").performClick()
         composeRule.waitForIdle()
 
@@ -919,21 +898,65 @@ class ProductionFixesAndFeaturesTest {
     }
 
     @Test
-    fun `OfficialDownloadSites exposes all real download portals and PompNet Mohammad branding`() {
+    fun `OfficialDownloadSites exposes official website pompnet_paroond_ir and omits removed auxiliary portals`() {
         val sites = com.example.core.OfficialDownloadSites.allDownloadSites()
         val urls = sites.map { it.url }
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.OFFICIAL_WEBSITE_URL))
         assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_APK_ALL_ANDROID))
         assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_PAGES_URL))
-        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_PRE_URL))
-        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_DEV_URL))
         assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GOFILE_ALL_ANDROID))
         assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL))
+        assertFalse(urls.any { it.contains("ais-pre-") || it.contains("ais-dev-") })
 
         val shareMsg = com.example.core.OfficialDownloadSites.buildShareMessage()
         assertTrue(shareMsg.contains("PompNet Mohammad"))
+        assertTrue(shareMsg.contains("pompnet.paroond.ir"))
         assertFalse(shareMsg.contains("Moein", true))
+        assertFalse(shareMsg.contains("Nazi", true))
+        assertFalse(shareMsg.contains("ais-pre-"))
+        assertFalse(shareMsg.contains("ais-dev-"))
         assertTrue(shareMsg.contains(com.example.core.OfficialDownloadSites.GITHUB_PAGES_URL))
-        assertTrue(shareMsg.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_PRE_URL))
+    }
+
+    @Test
+    fun `AppVersionGuard blocks outdated builds and V2rayConfigGenerator applies turbo speed mode`() {
+        assertFalse(com.example.core.AppVersionGuard.isVersionAllowed(4, 510, true))
+        assertFalse(com.example.core.AppVersionGuard.isVersionAllowed(509, 510, true))
+        assertTrue(com.example.core.AppVersionGuard.isVersionAllowed(510, 510, true))
+
+        val node = ServerConfig(
+            name = "Paid Turbo",
+            protocol = "VLESS",
+            server = "turbo.example.com",
+            port = 443,
+            passwordOrUuid = "11111111-2222-3333-4444-555555555555",
+            transport = "tcp",
+            tlsSettings = "tls",
+            sni = "turbo.example.com"
+        )
+        val turboJson = JSONObject(
+            V2rayConfigGenerator.generateJson(node, VpnRoutingSettings(turboSpeedMode = true), forDelayTest = false)
+        )
+        val sockopt = turboJson.getJSONArray("outbounds").getJSONObject(0)
+            .getJSONObject("streamSettings").getJSONObject("sockopt")
+        assertTrue(sockopt.getBoolean("tcpFastOpen"))
+        val level8 = turboJson.getJSONObject("policy").getJSONObject("levels").getJSONObject("8")
+        assertEquals(2, level8.getInt("handshake"))
+        assertEquals(512, level8.getInt("bufferSize"))
+    }
+
+    @Test
+    fun `ProjectSupportScreen renders bank card, holder, website, and official telegram links`() {
+        composeRule.setContent {
+            PompNetTheme {
+                com.example.ui.screens.ProjectSupportScreen(onBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("project_support_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("support_card_number_text").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("copy_support_card_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("support_open_website_button").performScrollTo().assertIsDisplayed()
     }
 
     @Test

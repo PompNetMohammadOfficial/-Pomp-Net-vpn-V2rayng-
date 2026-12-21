@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
@@ -77,6 +78,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -176,6 +178,7 @@ fun ConfigsScreen(
     onImportConfigFile: ((String) -> Int)? = null,
     onOpenScanner: () -> Unit,
     onConnectFastest: (() -> Unit)? = null,
+    onConnectFastestPaidTurbo: (() -> Unit)? = null,
     onAutoSelectFastest: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -190,6 +193,7 @@ fun ConfigsScreen(
     var qrDialogServer by remember { mutableStateOf<ServerConfig?>(null) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var selectedGroupFilter by remember { mutableStateOf<Long?>(null) }
+    var configTierTab by remember { mutableStateOf(0) } // 0 = Paid/Exclusive (پمپ نت محمد), 1 = Free (رایگان)
     var selectedProtocolFilter by remember { mutableStateOf("ALL") }
     var selectedCountryFilter by remember { mutableStateOf("ALL") }
     var showFavoritesOnly by remember { mutableStateOf(false) }
@@ -263,6 +267,7 @@ fun ConfigsScreen(
         servers,
         protectedSubIds,
         selectedGroupFilter,
+        configTierTab,
         selectedProtocolFilter,
         selectedCountryFilter,
         showFavoritesOnly,
@@ -272,7 +277,10 @@ fun ConfigsScreen(
         customServerOrder,
         geoVersion
     ) {
-        var result = servers
+        var result = servers.filter { srv ->
+            val isPaid = ExclusiveSubscriptions.isProtectedServer(srv, protectedSubIds)
+            if (configTierTab == 0) isPaid else !isPaid
+        }
 
         when (selectedGroupFilter) {
             -1L -> result = result.filter { it.subscriptionId == null || it.subscriptionId <= 0L }
@@ -303,21 +311,13 @@ fun ConfigsScreen(
         }
 
         val sorted = ServerSortUtil.sortServers(result, sortMode, customServerOrder)
-        val tunnel1Servers = sorted.filter {
-            protectedSubSpecById[it.subscriptionId]?.index == 4 ||
-                it.name.contains("تانل ۱", ignoreCase = true) ||
-                it.name.contains("Tunnel 1", ignoreCase = true)
-        }
-        val tunnel1IdSet = tunnel1Servers.map { it.id }.toSet()
         val pompNetMohammadServers = sorted.filter {
-            it.id !in tunnel1IdSet && (
-                protectedSubSpecById[it.subscriptionId]?.index == 5 ||
-                    it.name.contains("پمپ نت محمد")
-                )
+            protectedSubSpecById[it.subscriptionId]?.index == 5 ||
+                it.name.contains("پمپ نت محمد")
         }
-        val pinnedIdSet = tunnel1IdSet + pompNetMohammadServers.map { it.id }
+        val pinnedIdSet = pompNetMohammadServers.map { it.id }.toSet()
         val remainingServers = sorted.filterNot { it.id in pinnedIdSet }
-        tunnel1Servers + pompNetMohammadServers + remainingServers
+        pompNetMohammadServers + remainingServers
     }
 
     val detectedCountries = remember(servers, geoVersion) {
@@ -381,9 +381,8 @@ fun ConfigsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when {
-                            activeSubObj != null -> "${activeSubObj.name} (${filteredAndSortedServers.size})"
-                            selectedGroupFilter == -1L -> "رایگان و دستی (${filteredAndSortedServers.size})"
-                            else -> "کانفیگ‌های پمپ‌نت (${filteredAndSortedServers.size})"
+                            configTierTab == 0 -> "👑 پولی و اختصاصی (${filteredAndSortedServers.size})"
+                            else -> "🆓 کانفیگ‌های رایگان (${filteredAndSortedServers.size})"
                         },
                         color = palette.textPrimary,
                         fontFamily = PompFonts.fantasyPersian,
@@ -475,19 +474,27 @@ fun ConfigsScreen(
                             }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("🚀 اتصال به سریع‌ترین #۱ (همین بخش)", fontWeight = FontWeight.Black) },
-                                modifier = Modifier.testTag("auto_fastest_server_button"),
-                                onClick = {
-                                    showToolsMenu = false
-                                    launchWithVpnPermission(null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("🌐 دریافت کانفیگ رایگان (گیت‌هاب و کانال‌ها)") },
+                                text = { Text("⚡ آپدیت کانفیگ‌های رایگان (دستی)", fontWeight = FontWeight.Black) },
                                 modifier = Modifier.testTag("configs_fetch_free_button"),
                                 onClick = {
                                     showToolsMenu = false
+                                    configTierTab = 1
+                                    selectedGroupFilter = null
                                     onFetchFreeConfigs()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("👑 سریع‌ترین سرور پولی + حالت توربو") },
+                                modifier = Modifier.testTag("auto_fastest_server_button"),
+                                onClick = {
+                                    showToolsMenu = false
+                                    configTierTab = 0
+                                    selectedGroupFilter = null
+                                    if (onConnectFastestPaidTurbo != null) {
+                                        onConnectFastestPaidTurbo()
+                                    } else {
+                                        launchWithVpnPermission(null)
+                                    }
                                 }
                             )
                             DropdownMenuItem(
@@ -743,130 +750,302 @@ fun ConfigsScreen(
                 }
             }
 
-            // FREE CONFIGS | کانفیگ‌های رایگان Dashboard Card
-            val freeHealthyTotal = servers.count { it.lastLatency > 0L }
-            val freeInactiveTotal = (servers.size - freeHealthyTotal).coerceAtLeast(0)
-            val enabledSourceCount = freeConfigSources.count { it.enabled }
-            val syncTimeLabel = remember(lastDailyFreeSyncMs) {
-                if (lastDailyFreeSyncMs <= 0L) {
-                    "هنوز همگام‌سازی نشده"
-                } else {
-                    val mins = ((System.currentTimeMillis() - lastDailyFreeSyncMs) / 60_000L).coerceAtLeast(0L)
-                    when {
-                        mins < 1L -> "هم‌اکنون"
-                        mins < 60L -> "$mins دقیقه پیش"
-                        mins < 1440L -> "${mins / 60L} ساعت پیش"
-                        else -> "${mins / 1440L} روز پیش"
-                    }
-                }
+            // Strict Paid / Exclusive vs Free 2-Tab Switcher
+            val paidCount = remember(servers, protectedSubIds) {
+                servers.count { ExclusiveSubscriptions.isProtectedServer(it, protectedSubIds) }
             }
-            GlassCard(
+            val freeCount = remember(servers, protectedSubIds) {
+                servers.count { !ExclusiveSubscriptions.isProtectedServer(it, protectedSubIds) }
+            }
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
-                    .testTag("free_configs_warpi_card"),
-                borderColor = palette.primaryAccent.copy(alpha = 0.55f),
-                frostAlpha = 0.90f
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(palette.bgCardElevated.copy(alpha = 0.85f))
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "FREE CONFIGS | کانفیگ‌های رایگان",
-                                color = palette.primaryGlow,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "فعال: $freeHealthyTotal • غیرفعال: $freeInactiveTotal • آخرین آپدیت: $syncTimeLabel",
-                                color = palette.textSecondary,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                val paidSelected = configTierTab == 0
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(
+                            if (paidSelected) Brush.horizontalGradient(listOf(Color(0xFFF59E0B), palette.violetAccent))
+                            else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                        )
+                        .clickable {
+                            configTierTab = 0
+                            selectedGroupFilter = null
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(palette.bgCardElevated.copy(alpha = 0.85f))
-                                .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
-                                .clickable { showFreeSourcesDialog = true }
-                                .padding(horizontal = 9.dp, vertical = 5.dp)
-                                .testTag("open_free_sources_dialog_button")
+                        .testTag("configs_tab_paid"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "👑 پولی / اختصاصی ($paidCount)",
+                        color = if (paidSelected) Color.White else palette.textSecondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (paidSelected) FontWeight.Black else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                val freeSelected = configTierTab == 1
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(
+                            if (freeSelected) Brush.horizontalGradient(listOf(palette.primaryAccent, palette.accentSuccess))
+                            else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                        )
+                        .clickable {
+                            configTierTab = 1
+                            selectedGroupFilter = null
+                        }
+                        .testTag("configs_tab_free"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "🆓 رایگان ($freeCount)",
+                        color = if (freeSelected) Color.White else palette.textSecondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (freeSelected) FontWeight.Black else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (configTierTab == 0) {
+                // PAID / EXCLUSIVE AUTO-SUB + TURBO SMART FASTEST CARD
+                val paidHealthy = remember(servers, protectedSubIds) {
+                    servers.count { ExclusiveSubscriptions.isProtectedServer(it, protectedSubIds) && it.lastLatency > 0L }
+                }
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .testTag("paid_exclusive_turbo_card"),
+                    borderColor = Color(0xFFF59E0B).copy(alpha = 0.65f),
+                    frostAlpha = 0.92f
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Tune, contentDescription = null, tint = palette.primaryAccent, modifier = Modifier.size(13.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "منابع ($enabledSourceCount)",
-                                    color = palette.textPrimary,
+                                    text = "👑 اشتراک اختصاصی پمپ نت محمد (خودکار)",
+                                    color = Color(0xFFFBBF24),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "فعال: $paidHealthy از $paidCount • بهینه‌ساز توربو سرعت فعال",
+                                    color = palette.textSecondary,
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (isUpdatingSubscriptions) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = Color(0xFFFBBF24),
+                                    strokeWidth = 2.dp
                                 )
                             }
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(7.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = onFetchFreeConfigs,
-                            enabled = !isFetchingFreeConfigs,
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
-                            shape = RoundedCornerShape(11.dp),
-                            modifier = Modifier.weight(1f).height(36.dp).testTag("free_configs_sync_button")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (isFetchingFreeConfigs) {
-                                CircularProgressIndicator(modifier = Modifier.size(13.dp), color = palette.onPrimaryAccent, strokeWidth = 2.dp)
+                            Button(
+                                onClick = {
+                                    val prepareIntent = VpnService.prepare(context)
+                                    if (prepareIntent != null) {
+                                        pendingServerToConnect = null
+                                        vpnPrepareLauncher.launch(prepareIntent)
+                                    } else if (onConnectFastestPaidTurbo != null) {
+                                        onConnectFastestPaidTurbo()
+                                    } else {
+                                        onConnectFastest?.invoke() ?: onAutoSelectFastest()
+                                    }
+                                },
+                                enabled = !isTestingAll,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("paid_turbo_fastest_button")
+                            ) {
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
-                            } else {
-                                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = palette.onPrimaryAccent, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = if (isTestingAll) "در حال یافتن سریع‌ترین…" else "انتخاب هوشمند سریع‌ترین (توربو)",
+                                    color = Color.Black,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            Text(
-                                text = if (isFetchingFreeConfigs) "در حال دریافت…" else "بروزرسانی رایگان",
-                                color = palette.onPrimaryAccent,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1
-                            )
+                            Button(
+                                onClick = onUpdateAllSubscriptions,
+                                enabled = !isUpdatingSubscriptions,
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.violetAccent),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("paid_refresh_sub_button")
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = "آپدیت اشتراک پمپ نت محمد", tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            } else {
+                // FREE CONFIGS MANUAL-UPDATE CARD (Only updates when user taps button!)
+                val freeHealthyTotal = remember(servers, protectedSubIds) {
+                    servers.count { !ExclusiveSubscriptions.isProtectedServer(it, protectedSubIds) && it.lastLatency > 0L }
+                }
+                val freeInactiveTotal = (freeCount - freeHealthyTotal).coerceAtLeast(0)
+                val enabledSourceCount = freeConfigSources.count { it.enabled }
+                val syncTimeLabel = remember(lastDailyFreeSyncMs) {
+                    if (lastDailyFreeSyncMs <= 0L) {
+                        "فقط با دکمه دستی"
+                    } else {
+                        val mins = ((System.currentTimeMillis() - lastDailyFreeSyncMs) / 60_000L).coerceAtLeast(0L)
+                        when {
+                            mins < 1L -> "هم‌اکنون"
+                            mins < 60L -> "$mins دقیقه پیش"
+                            mins < 1440L -> "${mins / 60L} ساعت پیش"
+                            else -> "${mins / 1440L} روز پیش"
+                        }
+                    }
+                }
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .testTag("free_configs_warpi_card"),
+                    borderColor = palette.primaryAccent.copy(alpha = 0.55f),
+                    frostAlpha = 0.90f
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "🆓 FREE CONFIGS | کانفیگ‌های رایگان (دستی)",
+                                    color = palette.primaryGlow,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "فعال: $freeHealthyTotal • غیرفعال: $freeInactiveTotal • آخرین آپدیت: $syncTimeLabel",
+                                    color = palette.textSecondary,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(palette.bgCardElevated.copy(alpha = 0.85f))
+                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(9.dp))
+                                    .clickable { showFreeSourcesDialog = true }
+                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                                    .testTag("open_free_sources_dialog_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Tune, contentDescription = null, tint = palette.primaryAccent, modifier = Modifier.size(13.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "منابع ($enabledSourceCount)",
+                                        color = palette.textPrimary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
 
-                        Button(
-                            onClick = {
-                                val prepareIntent = VpnService.prepare(context)
-                                if (prepareIntent != null) {
-                                    pendingServerToConnect = null
-                                    pendingFetchAndAutoConnect = true
-                                    vpnPrepareLauncher.launch(prepareIntent)
-                                } else {
-                                    onFetchAndAutoConnect()
-                                }
-                            },
-                            enabled = !isFetchingFreeConfigs,
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accentSuccess),
-                            shape = RoundedCornerShape(11.dp),
-                            modifier = Modifier.weight(1f).height(36.dp).testTag("free_configs_auto_connect_button")
+                        Spacer(modifier = Modifier.height(7.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "اتصال خودکار #۱",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1
-                            )
+                            Button(
+                                onClick = onFetchFreeConfigs,
+                                enabled = !isFetchingFreeConfigs,
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("free_configs_sync_button")
+                            ) {
+                                if (isFetchingFreeConfigs) {
+                                    CircularProgressIndicator(modifier = Modifier.size(13.dp), color = palette.onPrimaryAccent, strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                } else {
+                                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = palette.onPrimaryAccent, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                }
+                                Text(
+                                    text = if (isFetchingFreeConfigs) "در حال دریافت…" else "🔄 آپدیت کانفیگ رایگان",
+                                    color = palette.onPrimaryAccent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    val prepareIntent = VpnService.prepare(context)
+                                    if (prepareIntent != null) {
+                                        pendingServerToConnect = null
+                                        pendingFetchAndAutoConnect = true
+                                        vpnPrepareLauncher.launch(prepareIntent)
+                                    } else {
+                                        onFetchAndAutoConnect()
+                                    }
+                                },
+                                enabled = !isFetchingFreeConfigs,
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.accentSuccess),
+                                shape = RoundedCornerShape(11.dp),
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("free_configs_auto_connect_button")
+                            ) {
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "اتصال خودکار #۱",
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }

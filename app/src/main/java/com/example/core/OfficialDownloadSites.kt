@@ -32,16 +32,41 @@ object OfficialDownloadSites {
     const val GITHUB_APK_UNIVERSAL = "$GITHUB_REPO_URL/releases/latest/download/Mohammad-V2RayNG.apk"
     const val GITHUB_AAB_PLAY = "$GITHUB_REPO_URL/releases/latest/download/Mohammad-V2RayNG.aab"
 
-    const val GITHUB_PAGES_URL = "https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/"
-    const val WEB_PORTAL_PRE_URL = "https://ais-pre-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app"
-    const val WEB_PORTAL_DEV_URL = "https://ais-dev-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app"
+    const val OFFICIAL_WEBSITE_URL = "https://pompnet.paroond.ir"
+    const val OFFICIAL_WEBSITE_DISPLAY = "pompnet.paroond.ir"
+    const val OFFICIAL_WEBSITE_WWW_DISPLAY = "www.pompnet.paroond.ir"
 
-    const val GOFILE_ALL_ANDROID = "https://gofile.io/d/fMV2Hdm6"
-    const val GOFILE_ARM64 = "https://gofile.io/d/kbTCCRwg"
-    const val GOFILE_ARMV7 = "https://gofile.io/d/tAbh9YGA"
-    const val GOFILE_UNIVERSAL = "https://gofile.io/d/hgnBfYuz"
+    const val GITHUB_PAGES_URL = "https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/"
+
+    // Internal telemetry & policy backend endpoints (never shown in download site cards)
+    internal val INTERNAL_TELEMETRY_URLS = listOf(
+        "https://ais-pre-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app",
+        "https://ais-dev-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app"
+    )
+
+    const val GOFILE_ALL_ANDROID = "https://gofile.io/d/ORxdVQVA"
+    const val GOFILE_ARM64 = "https://gofile.io/d/dWiYMExa"
+    const val GOFILE_ARMV7 = "https://gofile.io/d/Wc2SFHBO"
+    const val GOFILE_UNIVERSAL = "https://gofile.io/d/jXFgMlRq"
+
+    const val SUPPORT_CARD_RAW = "6280231311605819"
+    const val SUPPORT_CARD_FORMATTED = "6280 - 2313 - 1160 - 5819"
+    const val SUPPORT_CARD_HOLDER_FA = "آقای محمدی"
+    const val TELEGRAM_SUPPORT_HANDLE = "@NovaTunneli"
+    const val TELEGRAM_GROUP_HANDLE = "@pompnett"
+    const val TELEGRAM_CHANNEL_HANDLE = "@pompnet"
 
     fun allDownloadSites(): List<DownloadSiteEntry> = listOf(
+        DownloadSiteEntry(
+            id = "official_website",
+            badgeFa = "وب‌سایت رسمی",
+            badgeEn = "Official Site",
+            titleFa = "⚡ وب‌سایت جدید پمپ نت محمد (pompnet.paroond.ir)",
+            titleEn = "⚡ Official PompNet Website (pompnet.paroond.ir)",
+            subtitleFa = "دامنه رسمی: pompnet.paroond.ir • www.pompnet.paroond.ir",
+            subtitleEn = "Official portal: pompnet.paroond.ir • www.pompnet.paroond.ir",
+            url = OFFICIAL_WEBSITE_URL
+        ),
         DownloadSiteEntry(
             id = "github_apk_all",
             badgeFa = "مستقیم گیت‌هاب",
@@ -61,26 +86,6 @@ object OfficialDownloadSites {
             subtitleFa = "وب‌سایت دائمی و بدون فیلتر با لینک تمام معماری‌ها",
             subtitleEn = "Permanent dark-theme official portal hosted on GitHub Pages",
             url = GITHUB_PAGES_URL
-        ),
-        DownloadSiteEntry(
-            id = "web_portal_pre",
-            badgeFa = "پرتال آنلاین ۱",
-            badgeEn = "Live Portal 1",
-            titleFa = "🌐 سایت رسمی و دانلود توربو پمپ‌نت (سرور اول)",
-            titleEn = "🌐 Official Web Portal & Turbo CDN (Primary)",
-            subtitleFa = "دانلود مستقیم بدون نیاز به فیلترشکن + بسته ZIP توربو",
-            subtitleEn = "Fast direct APK portal with CDN mirrors & ZIP bundle",
-            url = WEB_PORTAL_PRE_URL
-        ),
-        DownloadSiteEntry(
-            id = "web_portal_dev",
-            badgeFa = "پرتال آنلاین ۲",
-            badgeEn = "Live Portal 2",
-            titleFa = "🚀 سایت کمکی و آینه رسمی پمپ‌نت (سرور دوم)",
-            titleEn = "🚀 Secondary Official Web Portal (Mirror)",
-            subtitleFa = "پرتال پشتیبان همیشه فعال برای دریافت سریع نسخه جدید",
-            subtitleEn = "Always-on mirror portal for direct APK download",
-            url = WEB_PORTAL_DEV_URL
         ),
         DownloadSiteEntry(
             id = "gofile_all",
@@ -115,10 +120,15 @@ object OfficialDownloadSites {
     )
 
     fun buildShareMessage(): String = buildString {
-        appendLine("🚀 PompNet Mohammad v${BuildConfig.VERSION_NAME}")
-        appendLine("کلاینت فوق‌سریع Xray-core v26 + اشتراک اختصاصی پمپ نت محمد")
+        appendLine("⚡ PompNet Mohammad v${BuildConfig.VERSION_NAME} | پمپ نت محمد")
+        appendLine("کلاینت فوق‌سریع Xray-core v26 • بدون اعلان مزاحم")
+        appendLine("• تفکیک کامل کانفیگ‌های پولی/اختصاصی و رایگان")
+        appendLine("• انتخاب هوشمند سریع‌ترین سرور پولی + حالت توربو سرعت")
         appendLine("• پشتیبانی کامل از VLESS Reality، Hysteria2، VMess، Trojan، WireGuard")
-        appendLine("• بروزرسانی مستقیم داخل اپ، تست پینگ خودکار و اشتراک‌گذاری با کامپیوتر")
+        appendLine()
+        appendLine("🌐 وب‌سایت رسمی جدید:")
+        appendLine(OFFICIAL_WEBSITE_URL)
+        appendLine(OFFICIAL_WEBSITE_WWW_DISPLAY)
         appendLine()
         appendLine("🐙 دانلود مستقیم APK از گیت‌هاب:")
         appendLine(GITHUB_APK_ALL_ANDROID)
@@ -126,10 +136,11 @@ object OfficialDownloadSites {
         appendLine("🪐 سایت رسمی GitHub Pages:")
         appendLine(GITHUB_PAGES_URL)
         appendLine()
-        appendLine("🌐 سایت رسمی دانلود مستقیم:")
-        appendLine(WEB_PORTAL_PRE_URL)
-        appendLine()
         appendLine("⚡ لینک پرسرعت GoFile:")
-        append(GOFILE_ALL_ANDROID)
+        appendLine(GOFILE_ALL_ANDROID)
+        appendLine()
+        appendLine("📢 کانال رسمی: $TELEGRAM_CHANNEL_HANDLE")
+        appendLine("💬 گپ رسمی: $TELEGRAM_GROUP_HANDLE")
+        append("🛠 پشتیبانی: $TELEGRAM_SUPPORT_HANDLE")
     }
 }

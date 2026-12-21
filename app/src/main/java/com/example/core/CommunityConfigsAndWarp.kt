@@ -170,13 +170,6 @@ object CommunityConfigsAndWarp {
 
     // Verified live HTTP-200 CDN mirrors prioritized FIRST so filtered networks can fetch without prior VPN!
     val PUBLIC_SUB_FEEDS = listOf(
-        "https://panel.sorcekade.ir:2096/sub22-ahbvoltnetvpnstan-namehode-sub/djMsMjM4NiwxNzk2ODE3MTA5._naaKC8COn8xmNziLKPDVeomZYGSno2i2uJitMh7Nz8",
-        "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/raw?app=xray",
-        "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/fragment?app=xray",
-        "https://cdn.jsdelivr.net/gh/uxurx7rh7e7xr73uue73e8/MSN-GUARD@master/shard-nodes.txt",
-        "https://cdn.jsdelivr.net/gh/mbm110/MSN-GUARD@master/shard-nodes.txt",
-        "https://raw.githubusercontent.com/mbm110/MSN-GUARD/master/shard-nodes.txt",
-        "https://raw.githubusercontent.com/uxurx7rh7e7xr73uue73e8/MSN-GUARD/master/shard-nodes.txt",
         // Live verified 4 MCI + 4 MTN open Base64 feeds + JumpJumpVPN GitHub feeds + multi-protocol/country CDN mirrors
         "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt",
         "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt",
@@ -214,7 +207,6 @@ object CommunityConfigsAndWarp {
     )
 
     val PUBLIC_TELEGRAM_CHANNELS = listOf(
-        "https://t.me/s/Hope_Net",
         "https://t.me/s/ConfigsHUB",
         "https://t.me/s/DirectVPN",
         "https://t.me/s/PrivateVPNs",

@@ -108,6 +108,7 @@ import com.example.ui.screens.CoreLogsDialog
 import com.example.ui.screens.MainScreen
 import com.example.ui.screens.OwnerStatsScreen
 import com.example.ui.screens.PlayStoreGuideDialog
+import com.example.ui.screens.ProjectSupportScreen
 import com.example.ui.screens.QrScannerScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StatsScreen
@@ -136,6 +137,7 @@ enum class NavTab {
     OWNER_STATS,
     SETTINGS,
     VIP_PURCHASE,
+    PROJECT_SUPPORT,
     AI
 }
 
@@ -217,6 +219,7 @@ fun PompNetApp(
     val freeAutomationPrefs by viewModel.freeAutomationPrefs.collectAsState()
     val localLanIps by viewModel.localLanIps.collectAsState()
     val ownerTelemetry by viewModel.ownerTelemetry.collectAsState()
+    val appVersionPolicy by viewModel.appVersionPolicy.collectAsState()
 
     val palette = PompColors.current
     val appStrings = remember(appLanguage) { stringsForLanguage(appLanguage) }
@@ -248,18 +251,19 @@ fun PompNetApp(
         }
     }
 
-    androidx.compose.runtime.LaunchedEffect(sessionState.status, sessionState.errorMessage) {
-        if (sessionState.status == com.example.data.model.VpnStatus.ERROR && !sessionState.errorMessage.isNullOrBlank()) {
-            android.widget.Toast.makeText(context, sessionState.errorMessage, android.widget.Toast.LENGTH_LONG).show()
-        }
-    }
+    // Error messages are displayed inline inside the status UI — zero intrusive Toast/notification popups.
 
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDir,
         LocalAppLanguage provides appLanguage,
         LocalAppStrings provides appStrings
     ) {
-        if (showSplash) {
+        if (appVersionPolicy.isBlocked) {
+            com.example.core.ForceUpdateBlockedScreen(
+                policy = appVersionPolicy,
+                onRetryCheck = { viewModel.refreshAppVersionPolicy() }
+            )
+        } else if (showSplash) {
             com.example.ui.screens.SplashScreen(
                 onSplashFinished = { showSplash = false }
             )
@@ -609,6 +613,9 @@ fun PompNetApp(
                                     onConnectFastest = {
                                         viewModel.connectFastestServer(context)
                                     },
+                                    onConnectFastestPaidTurbo = {
+                                        viewModel.connectFastestPaidServerTurbo(context)
+                                    },
                                     onDisconnect = {
                                         viewModel.stopVpn(context)
                                     },
@@ -734,6 +741,9 @@ fun PompNetApp(
                                     onOpenLogs = { isLogsDialogOpen = true }
                                 )
                                 NavTab.VIP_PURCHASE -> VipPurchaseScreen(
+                                    onBack = { currentTab = NavTab.DASHBOARD }
+                                )
+                                NavTab.PROJECT_SUPPORT -> ProjectSupportScreen(
                                     onBack = { currentTab = NavTab.DASHBOARD }
                                 )
                             }

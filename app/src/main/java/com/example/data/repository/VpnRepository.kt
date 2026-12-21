@@ -69,7 +69,7 @@ class VpnRepository(
             val initialSubs = subscriptionDao.getAllSubscriptions().first()
             val initialServers = serverDao.getAllServersSnapshot()
 
-            // Purge any legacy MoeinVenom subscription and its servers automatically on upgrade
+            // Purge any legacy or broken subscriptions and their servers automatically on upgrade
             val legacySubIds = initialSubs
                 .filter { ExclusiveSubscriptions.isLegacyRemovedSubscription(it) }
                 .map { it.id }

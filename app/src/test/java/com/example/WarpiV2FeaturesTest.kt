@@ -45,9 +45,9 @@ class WarpiV2FeaturesTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `version bumped cleanly to 4_0_0 and notification ids do not collide`() {
-        assertEquals(4, BuildConfig.VERSION_CODE)
-        assertEquals("4.0.0", BuildConfig.VERSION_NAME)
+    fun `version bumped cleanly to 5_1 and notification ids do not collide`() {
+        assertEquals(510, BuildConfig.VERSION_CODE)
+        assertEquals("5.1", BuildConfig.VERSION_NAME)
         assertNotEquals(2002, PompApplication.FREE_CONFIGS_NOTIFICATION_ID)
         assertNotEquals(PompApplication.FREE_CONFIGS_NOTIFICATION_ID, PompApplication.VPN_ALERT_NOTIFICATION_ID)
     }
@@ -265,6 +265,8 @@ class WarpiV2FeaturesTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("configs_tab_free").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("free_configs_warpi_card").assertIsDisplayed()
         composeRule.onNodeWithTag("compact_server_card_1").assertIsDisplayed()
         composeRule.onNodeWithTag("header_two_column_toggle").performClick()

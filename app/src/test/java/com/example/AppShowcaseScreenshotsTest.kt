@@ -171,30 +171,6 @@ class AppShowcaseScreenshotsTest {
             lastUpdate = 1765350000000L,
             autoUpdate = true,
             serverCount = 15
-        ),
-        Subscription(
-            id = 1L,
-            name = "اختصاصی اپ ۱ • پکیج اصلی (لینک ۱)",
-            url = "https://panel.sorcekade.ir:2096/sub22-ahbvoltnetvpnstan-namehode-sub/djMsMjM4NiwxNzk2ODE3MTA5._naaKC8COn8xmNziLKPDVeomZYGSno2i2uJitMh7Nz8",
-            lastUpdate = 1765350000000L,
-            autoUpdate = true,
-            serverCount = 42
-        ),
-        Subscription(
-            id = 2L,
-            name = "اختصاصی اپ ۲ • کلودفلر خام (لینک ۲)",
-            url = "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/raw?app=xray",
-            lastUpdate = 1765350000000L,
-            autoUpdate = true,
-            serverCount = 34
-        ),
-        Subscription(
-            id = 3L,
-            name = "اختصاصی اپ ۳ • فرگمنت ضد فیلتر (لینک ۳)",
-            url = "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/fragment?app=xray",
-            lastUpdate = 1765350000000L,
-            autoUpdate = true,
-            serverCount = 28
         )
     )
 
@@ -203,24 +179,6 @@ class AppShowcaseScreenshotsTest {
             uploadBytes = 1_800_000_000L,
             downloadBytes = 18_400_000_000L,
             totalBytes = 150_000_000_000L,
-            expireEpochSeconds = 1800000000L
-        ),
-        1L to SubscriptionUsageInfo(
-            uploadBytes = 1_200_000_000L,
-            downloadBytes = 14_800_000_000L,
-            totalBytes = 100_000_000_000L,
-            expireEpochSeconds = 1800000000L
-        ),
-        2L to SubscriptionUsageInfo(
-            uploadBytes = 600_000_000L,
-            downloadBytes = 7_400_000_000L,
-            totalBytes = 50_000_000_000L,
-            expireEpochSeconds = 1800000000L
-        ),
-        3L to SubscriptionUsageInfo(
-            uploadBytes = 400_000_000L,
-            downloadBytes = 3_900_000_000L,
-            totalBytes = 50_000_000_000L,
             expireEpochSeconds = 1800000000L
         )
     )
@@ -519,13 +477,13 @@ class AppShowcaseScreenshotsTest {
         val telemetrySample = OwnerTelemetryState(
             github = GitHubReleaseTelemetry(
                 totalReleaseDownloads = 1840L,
-                latestTag = "v4.0.0",
+                latestTag = "v5.1",
                 latestTagDownloads = 920L,
                 stars = 48,
                 forks = 12,
                 watchers = 19,
                 openIssues = 1,
-                releasesCount = 4
+                releasesCount = 5
             ),
             local = LocalDeviceTelemetry(
                 userTelegramId = "@NovaTunneli",
@@ -538,6 +496,13 @@ class AppShowcaseScreenshotsTest {
                     RegisteredUserDevice(
                         deviceId = "POMP-884A",
                         deviceModel = "Samsung Galaxy S24 Ultra",
+                        manufacturer = "Samsung",
+                        appVersion = "5.1",
+                        osType = "Android",
+                        abi = "arm64-v8a",
+                        networkType = "5G",
+                        isVpnConnected = true,
+                        pingMs = 68L,
                         androidVersion = "Android 15",
                         telegramHandle = "@NovaTunneli",
                         isOnline = true,
@@ -558,10 +523,17 @@ class AppShowcaseScreenshotsTest {
                     RegisteredUserDevice(
                         deviceId = "POMP-912B",
                         deviceModel = "Xiaomi 14 Pro",
+                        manufacturer = "Xiaomi",
+                        appVersion = "5.1",
+                        osType = "Android",
+                        abi = "arm64-v8a",
+                        networkType = "Wi-Fi",
+                        isVpnConnected = true,
+                        pingMs = 82L,
                         androidVersion = "Android 14",
                         telegramHandle = "@pompnet",
                         isOnline = true,
-                        activeConfigName = "اختصاصی اپ ۱ • پکیج اصلی",
+                        activeConfigName = "پمپ نت محمد • توربو ۲",
                         countryIso = "NL",
                         countryNameFa = "هلند",
                         countryFlag = "🇳🇱",
@@ -593,17 +565,39 @@ class AppShowcaseScreenshotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("owner_pin_input").performTextInput("9990")
+        composeTestRule.onNodeWithTag("owner_pin_input").performTextInput("139098")
         composeTestRule.onNodeWithTag("owner_unlock_button").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/showcase_owner_stats.png")
     }
 
     @Test
+    fun capture_support() {
+        composeTestRule.setContent {
+            ShowcaseShell(tab = NavTab.PROJECT_SUPPORT) {
+                com.example.ui.screens.ProjectSupportScreen(onBack = {})
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/showcase_support.png")
+    }
+
+    @Test
+    fun capture_splash() {
+        composeTestRule.setContent {
+            PompNetTheme(colorTheme = AppColorTheme.POMP_DEFAULT) {
+                com.example.ui.screens.SplashScreen(onSplashFinished = {})
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/showcase_splash.png")
+    }
+
+    @Test
     fun capture_download_sites() {
         val sampleRelease = com.example.core.V2rayNgReleaseInfo(
-            versionTag = "v4.0.23",
-            versionName = "PompNet Mohammad v4.0.23",
+            versionTag = "v5.1",
+            versionName = "PompNet Mohammad v5.1",
             publishedAt = "2026-12-12T10:00:00Z",
             releasePageUrl = com.example.core.OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL,
             changelog = "Updated",

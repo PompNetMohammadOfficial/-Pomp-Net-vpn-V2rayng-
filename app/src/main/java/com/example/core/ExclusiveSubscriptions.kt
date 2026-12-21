@@ -33,37 +33,10 @@ object ExclusiveSubscriptions {
             index = 5,
             exclusiveName = "پمپ نت محمد",
             shortTabName = "پمپ نت محمد",
-            linkBadgeFa = "پمپ نت محمد",
-            linkRoleFa = "اشتراک اختصاصی پمپ نت محمد • قفل و خودکار",
+            linkBadgeFa = "پمپ نت محمد • اختصاصی",
+            linkRoleFa = "اشتراک اختصاصی پمپ نت محمد • قفل و آپدیت خودکار",
             maskedUrlDisplay = "🔒 اشتراک اختصاصی پمپ نت محمد (مخفی و محافظت‌شده)",
             url = "https://mohammadpompnetpanel.paroond.ir:9443/sub/djMsNTAsMTc5NzA3Mjc0MA.Bwx50rM2AbOCagaXVf3-LGnK6bEjyxodMZquS7d4t9g"
-        ),
-        SubSpec(
-            index = 1,
-            exclusiveName = "اختصاصی اپ ۱ • پکیج اصلی (لینک ۱)",
-            shortTabName = "لینک ۱ • پکیج اصلی",
-            linkBadgeFa = "لینک اشتراک ۱",
-            linkRoleFa = "پکیج اصلی ۱ • مستقیم و Reality",
-            maskedUrlDisplay = "🔒 لینک اشتراک شماره ۱ (مخفی و محافظت‌شده)",
-            url = "https://panel.sorcekade.ir:2096/sub22-ahbvoltnetvpnstan-namehode-sub/djMsMjM4NiwxNzk2ODE3MTA5._naaKC8COn8xmNziLKPDVeomZYGSno2i2uJitMh7Nz8"
-        ),
-        SubSpec(
-            index = 2,
-            exclusiveName = "اختصاصی اپ ۲ • کلودفلر خام (لینک ۲)",
-            shortTabName = "لینک ۲ • کلودفلر خام",
-            linkBadgeFa = "لینک اشتراک ۲",
-            linkRoleFa = "پکیج ۲ • کلودفلر خام (Raw)",
-            maskedUrlDisplay = "🔒 لینک اشتراک شماره ۲ (کلودفلر خام • محافظت‌شده)",
-            url = "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/raw?app=xray"
-        ),
-        SubSpec(
-            index = 3,
-            exclusiveName = "اختصاصی اپ ۳ • فرگمنت ضد فیلتر (لینک ۳)",
-            shortTabName = "لینک ۳ • فرگمنت",
-            linkBadgeFa = "لینک اشتراک ۳",
-            linkRoleFa = "پکیج ۳ • فرگمنت پیشرفته (JSON)",
-            maskedUrlDisplay = "🔒 لینک اشتراک شماره ۳ (فرگمنت • محافظت‌شده)",
-            url = "https://mohammadamir.mohammadimohammad9990-7d50.workers.dev/5c79006e9c1e/sub/fragment?app=xray"
         )
     )
 
@@ -73,10 +46,18 @@ object ExclusiveSubscriptions {
         val n = sub.name.lowercase(Locale.ROOT)
         return u.contains("speedur.org") ||
             u.contains("djmsmtg3mzm1ni") ||
+            u.contains("sorcekade.ir") ||
+            u.contains("mohammadamir.mohammadimohammad9990-7d50.workers.dev") ||
+            u.contains("workers.dev/5c79006e9c1e") ||
+            u.contains("msn-guard") ||
             n.contains("moein") ||
             n.contains("venom") ||
             n.contains("معین") ||
-            n.contains("ونوم")
+            n.contains("ونوم") ||
+            n.contains("nazi") ||
+            n.contains("نازی") ||
+            n.contains("helium") ||
+            n.contains("هلیوم")
     }
 
     fun isLegacyRemovedServerName(name: String?): Boolean {
@@ -84,7 +65,11 @@ object ExclusiveSubscriptions {
         return n.contains("moein") ||
             n.contains("venom") ||
             n.contains("معین") ||
-            n.contains("ونوم")
+            n.contains("ونوم") ||
+            n.contains("nazi") ||
+            n.contains("نازی") ||
+            n.contains("helium") ||
+            n.contains("هلیوم")
     }
 
     fun toPersianDigits(num: Int): String {
@@ -113,10 +98,7 @@ object ExclusiveSubscriptions {
     fun displaySortPriority(sub: Subscription?): Int {
         return when (findSpecForSubscription(sub)?.index) {
             5 -> 0
-            1 -> 1
-            2 -> 2
-            3 -> 3
-            else -> 4
+            else -> 1
         }
     }
 
@@ -126,9 +108,6 @@ object ExclusiveSubscriptions {
         val lower = clean.lowercase(Locale.ROOT)
         return when {
             lower.contains("mohammadpompnetpanel.paroond.ir") || lower.contains("djmsntaxnzk3mdcynzq") -> SPECS.first { it.index == 5 }
-            lower.contains("sorcekade.ir") && lower.contains("ahbvoltnet") -> SPECS.first { it.index == 1 }
-            lower.contains("mohammadamir.mohammadimohammad9990-7d50.workers.dev") && lower.contains("/sub/fragment") -> SPECS.first { it.index == 3 }
-            lower.contains("mohammadamir.mohammadimohammad9990-7d50.workers.dev") -> SPECS.first { it.index == 2 }
             else -> null
         }
     }
@@ -149,11 +128,7 @@ object ExclusiveSubscriptions {
         val clean = url?.trim()?.lowercase(Locale.ROOT) ?: return false
         return findSpecByUrl(url) != null ||
             clean.contains("mohammadpompnetpanel.paroond.ir") ||
-            clean.contains("djmsntaxnzk3mdcynzq") ||
-            clean.contains("sorcekade.ir") ||
-            clean.contains("mohammadamir.mohammadimohammad9990-7d50.workers.dev") ||
-            clean.contains("workers.dev/5c79006e9c1e") ||
-            clean.contains("msn-guard")
+            clean.contains("djmsntaxnzk3mdcynzq")
     }
 
     fun isProtectedSubscription(sub: Subscription?): Boolean = sub != null && isProtectedUrl(sub.url)
@@ -187,9 +162,6 @@ object ExclusiveSubscriptions {
 
     fun getFallbackPayload(context: Context, subIndex: Int): String? {
         val resName = when (subIndex) {
-            1 -> "exclusive_sub1_fallback"
-            2 -> "exclusive_sub2_fallback"
-            3 -> "exclusive_sub3_fallback"
             5 -> "exclusive_sub5_fallback"
             else -> return null
         }

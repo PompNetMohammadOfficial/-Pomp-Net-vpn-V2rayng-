@@ -86,7 +86,7 @@ fun UpdateDialog(
 ) {
     val context = LocalContext.current
     val palette = PompColors.current
-    val siteUrl = OfficialDownloadSites.WEB_PORTAL_PRE_URL
+    val siteUrl = OfficialDownloadSites.OFFICIAL_WEBSITE_URL
     val downloadApkUrl = OfficialDownloadSites.GITHUB_APK_ALL_ANDROID
 
     LaunchedEffect(Unit) {
