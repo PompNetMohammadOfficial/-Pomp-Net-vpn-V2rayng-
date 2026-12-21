@@ -3,6 +3,8 @@ package com.example
 import android.content.Context
 import android.graphics.Color
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -669,29 +671,43 @@ class ProductionFixesAndFeaturesTest {
     }
 
     @Test
-    fun `repository seeds all 5 exclusive subscriptions with Tunnel 1 MoeinVenom 1st and پمپ نت محمد 2nd locked`() = runBlocking {
+    fun `repository purges legacy MoeinVenom sub and seeds 4 exclusive subscriptions with پمپ نت محمد 1st locked`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = AppDatabase.getDatabase(context)
         val repo = VpnRepository(db.serverDao(), db.subscriptionDao(), context)
+
+        // Seed a legacy MoeinVenom subscription and server to prove upgrade cleanup removes them
+        val legacySubId = db.subscriptionDao().insertSubscription(
+            Subscription(
+                name = "سرور اختصاصی تانل ۱ MoeinVenom",
+                url = "https://www.speedur.org:2096/sub/djMsMTg3NjM1NiwxNzk3MDExNjYx.6ZG7t_vnO-y8uQgu9Jx9dBwTYFD69W9A8RfNV4pYZwo"
+            )
+        )
+        db.serverDao().insertServer(
+            ServerConfig(
+                name = "🇩🇪 سرور اختصاصی تانل ۱ MoeinVenom • سرور ۱",
+                protocol = "VLESS",
+                server = "old.example",
+                port = 443,
+                subscriptionId = legacySubId
+            )
+        )
 
         repo.ensureExclusiveSubscriptionsInitialized()
 
         val subs = db.subscriptionDao().getAllSubscriptions().first()
             .sortedBy { com.example.core.ExclusiveSubscriptions.displaySortPriority(it) }
-        assertEquals(5, subs.size)
-        assertEquals("سرور اختصاصی تانل ۱ MoeinVenom", subs[0].name)
-        assertEquals("پمپ نت محمد", subs[1].name)
-        assertTrue(subs[1].autoUpdate)
+        assertEquals(4, subs.size)
+        assertEquals("پمپ نت محمد", subs[0].name)
+        assertTrue(subs[0].autoUpdate)
         subs.forEach { sub ->
             assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedSubscription(sub))
-            assertTrue(
-                sub.name.startsWith("اختصاصی اپ") ||
-                    sub.name.contains("تانل ۱ MoeinVenom") ||
-                    sub.name == "پمپ نت محمد"
-            )
+            assertTrue(sub.name.startsWith("اختصاصی اپ") || sub.name == "پمپ نت محمد")
             assertFalse(
-                "Protected sub name must not contain external domain",
-                sub.name.contains("sorcekade", true) ||
+                "Protected sub name must not contain removed brand or external domain",
+                sub.name.contains("moein", true) ||
+                    sub.name.contains("venom", true) ||
+                    sub.name.contains("sorcekade", true) ||
                     sub.name.contains("workers.dev", true) ||
                     sub.name.contains("speedur", true) ||
                     sub.name.contains("paroond", true)
@@ -699,29 +715,24 @@ class ProductionFixesAndFeaturesTest {
         }
 
         val servers = db.serverDao().getAllServersSnapshot()
-        assertTrue("Exclusive subs should seed at least 50 fallback servers", servers.size >= 50)
+        assertTrue("Exclusive subs should seed at least 40 fallback servers", servers.size >= 40)
         servers.forEach { srv ->
-            assertTrue(
-                srv.name.contains("اختصاصی اپ") ||
-                    srv.name.contains("تانل ۱ MoeinVenom") ||
-                    srv.name.contains("پمپ نت محمد")
-            )
+            assertTrue(srv.name.contains("اختصاصی اپ") || srv.name.contains("پمپ نت محمد"))
             assertFalse(
-                "Sanitized name must not leak domains",
-                srv.name.contains("abol", true) ||
+                "Sanitized name must not leak domains or MoeinVenom",
+                srv.name.contains("moein", true) ||
+                    srv.name.contains("abol", true) ||
                     srv.name.contains("workers.dev", true) ||
                     srv.name.contains("speedur", true) ||
                     srv.name.contains("paroond", true)
             )
         }
 
-        // Verify delete, edit, duplicate are blocked on protected items including Tunnel 1 & پمپ نت محمد
-        val tunnel1Sub = subs[0]
-        val pompMohammadSub = subs[1]
+        // Verify delete, edit, duplicate are blocked on protected items including پمپ نت محمد
+        val pompMohammadSub = subs[0]
         val firstServer = servers.first()
-        repo.deleteSubscription(tunnel1Sub, deleteServers = true)
         repo.deleteSubscription(pompMohammadSub, deleteServers = true)
-        assertEquals(5, db.subscriptionDao().getAllSubscriptions().first().size)
+        assertEquals(4, db.subscriptionDao().getAllSubscriptions().first().size)
 
         val beforeMutationCount = servers.size
         repo.deleteServer(firstServer)
@@ -795,13 +806,6 @@ class ProductionFixesAndFeaturesTest {
         assertEquals("🇫🇷 اختصاصی اپ ۱ • سرور ۲۱", sanitized21[20].name)
         assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedDisplayName(sanitized21[20].name, 1))
 
-        val sanitizedTunnel = com.example.core.ExclusiveSubscriptions.sanitizeProtectedServers(
-            4,
-            listOf(plainVlessWs)
-        )
-        assertEquals("🇫🇷 سرور اختصاصی تانل ۱ MoeinVenom • سرور ۱", sanitizedTunnel[0].name)
-        assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedDisplayName(sanitizedTunnel[0].name, 4))
-
         val sanitizedPompMohammad = com.example.core.ExclusiveSubscriptions.sanitizeProtectedServers(
             5,
             listOf(plainVlessWs)
@@ -809,15 +813,15 @@ class ProductionFixesAndFeaturesTest {
         assertEquals("🇫🇷 پمپ نت محمد • سرور ۱", sanitizedPompMohammad[0].name)
         assertTrue(com.example.core.ExclusiveSubscriptions.isProtectedDisplayName(sanitizedPompMohammad[0].name, 5))
 
-        assertEquals("تانل ۱ MoeinVenom", com.example.core.ExclusiveSubscriptions.SPECS[0].linkBadgeFa)
-        assertEquals("پمپ نت محمد", com.example.core.ExclusiveSubscriptions.SPECS[1].linkBadgeFa)
-        assertEquals("لینک اشتراک ۱", com.example.core.ExclusiveSubscriptions.SPECS[2].linkBadgeFa)
-        assertEquals("لینک اشتراک ۲", com.example.core.ExclusiveSubscriptions.SPECS[3].linkBadgeFa)
-        assertEquals("لینک اشتراک ۳", com.example.core.ExclusiveSubscriptions.SPECS[4].linkBadgeFa)
+        assertEquals(4, com.example.core.ExclusiveSubscriptions.SPECS.size)
+        assertEquals("پمپ نت محمد", com.example.core.ExclusiveSubscriptions.SPECS[0].linkBadgeFa)
+        assertEquals("لینک اشتراک ۱", com.example.core.ExclusiveSubscriptions.SPECS[1].linkBadgeFa)
+        assertEquals("لینک اشتراک ۲", com.example.core.ExclusiveSubscriptions.SPECS[2].linkBadgeFa)
+        assertEquals("لینک اشتراک ۳", com.example.core.ExclusiveSubscriptions.SPECS[3].linkBadgeFa)
     }
 
     @Test
-    fun `OwnerStatsScreen enforces PIN 787439, displays real telemetry, and saves Telegram handle`() {
+    fun `OwnerStatsScreen enforces PIN 9990, displays real telemetry, and saves Telegram handle`() {
         var savedHandle = ""
         composeRule.setContent {
             PompNetTheme {
@@ -825,14 +829,14 @@ class ProductionFixesAndFeaturesTest {
                     subscriptions = listOf(
                         Subscription(
                             id = 1L,
-                            name = "سرور اختصاصی تانل ۱ MoeinVenom",
+                            name = "پمپ نت محمد",
                             url = com.example.core.ExclusiveSubscriptions.SPECS.first().url
                         )
                     ),
                     allServers = listOf(
                         ServerConfig(
                             id = 1L,
-                            name = "🇩🇪 سرور اختصاصی تانل ۱ MoeinVenom • سرور ۱",
+                            name = "🇩🇪 پمپ نت محمد • سرور ۱",
                             protocol = "VLESS",
                             server = "speed.example",
                             port = 443,
@@ -848,12 +852,12 @@ class ProductionFixesAndFeaturesTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_stats_screen").assertIsDisplayed()
-        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("123456")
+        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("787439")
         composeRule.onNodeWithTag("owner_unlock_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("owner_pin_error").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("787439")
+        composeRule.onNodeWithTag("owner_pin_input").performTextReplacement("9990")
         composeRule.onNodeWithTag("owner_unlock_button").performClick()
         composeRule.waitForIdle()
 
@@ -879,7 +883,7 @@ class ProductionFixesAndFeaturesTest {
     }
 
     @Test
-    fun `AnimatedPompNavBar exposes OwnerStats next to Subscriptions and MainScreen shows MoeinVenom credit`() {
+    fun `AnimatedPompNavBar exposes OwnerStats next to Subscriptions and MainScreen shows PompNet Mohammad credit`() {
         var activeTab = NavTab.DASHBOARD
         composeRule.setContent {
             PompNetTheme {
@@ -907,10 +911,170 @@ class ProductionFixesAndFeaturesTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("moeinvenom_servers_credit_text", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("pompnet_official_credit_text", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_subscriptions").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_owner_stats").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertEquals(NavTab.OWNER_STATS, activeTab)
+    }
+
+    @Test
+    fun `OfficialDownloadSites exposes all real download portals and PompNet Mohammad branding`() {
+        val sites = com.example.core.OfficialDownloadSites.allDownloadSites()
+        val urls = sites.map { it.url }
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_APK_ALL_ANDROID))
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_PAGES_URL))
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_PRE_URL))
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_DEV_URL))
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GOFILE_ALL_ANDROID))
+        assertTrue(urls.contains(com.example.core.OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL))
+
+        val shareMsg = com.example.core.OfficialDownloadSites.buildShareMessage()
+        assertTrue(shareMsg.contains("PompNet Mohammad"))
+        assertFalse(shareMsg.contains("Moein", true))
+        assertTrue(shareMsg.contains(com.example.core.OfficialDownloadSites.GITHUB_PAGES_URL))
+        assertTrue(shareMsg.contains(com.example.core.OfficialDownloadSites.WEB_PORTAL_PRE_URL))
+    }
+
+    @Test
+    fun `AppSelfUpdater shows badge for newer release and clears badge after completion`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        com.example.core.AppSelfUpdater.clearCompletedUpdateTag(context)
+
+        // New release v4.0.23 is newer than v4.0.0 -> cool update badge MUST show
+        assertTrue(
+            com.example.core.AppSelfUpdater.shouldShowUpdateBadge(
+                installedTag = "v4.0.0",
+                latestTag = "v4.0.23",
+                completedUpdateTag = ""
+            )
+        )
+
+        // Marking v4.0.23 as updated/installed -> cool update badge MUST disappear
+        com.example.core.AppSelfUpdater.markUpdateCompleted(context, "v4.0.23")
+        val completed = com.example.core.AppSelfUpdater.getCompletedUpdateTag(context)
+        assertFalse(
+            com.example.core.AppSelfUpdater.shouldShowUpdateBadge(
+                installedTag = "v4.0.0",
+                latestTag = "v4.0.23",
+                completedUpdateTag = completed
+            )
+        )
+
+        // Installed app already matches latest release -> badge stays hidden
+        assertFalse(
+            com.example.core.AppSelfUpdater.shouldShowUpdateBadge(
+                installedTag = "v4.0.23",
+                latestTag = "v4.0.23",
+                completedUpdateTag = ""
+            )
+        )
+
+        // Later release v4.0.24 arrives -> badge turns back ON automatically
+        assertTrue(
+            com.example.core.AppSelfUpdater.shouldShowUpdateBadge(
+                installedTag = "v4.0.23",
+                latestTag = "v4.0.24",
+                completedUpdateTag = completed
+            )
+        )
+    }
+
+    @Test
+    fun `V2rayNgReleaseFetcher parses Pompnet GitHub release assets and SHA256SUMS`() {
+        val sampleJson = """
+            {
+              "tag_name": "v4.0.23",
+              "name": "PompNet Mohammad v4.0.23",
+              "published_at": "2026-12-12T00:00:00Z",
+              "html_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/tag/v4.0.23",
+              "body": "Release notes",
+              "draft": false,
+              "prerelease": false,
+              "assets": [
+                {
+                  "name": "Mohammad-V2RayNG-All-Android.apk",
+                  "browser_download_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-All-Android.apk",
+                  "size": 91260388,
+                  "state": "uploaded"
+                },
+                {
+                  "name": "Mohammad-V2RayNG-arm64.apk",
+                  "browser_download_url": "https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/download/v4.0.23/Mohammad-V2RayNG-arm64.apk",
+                  "size": 48603434,
+                  "state": "uploaded"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = com.example.core.V2rayNgReleaseFetcher.parseReleaseJson(
+            jsonBody = sampleJson,
+            supportedAbis = listOf("arm64-v8a"),
+            trustedDownloadPrefix = com.example.core.V2rayNgReleaseFetcher.POMPNET_DOWNLOAD_PREFIX,
+            trustedReleasePagePrefix = com.example.core.V2rayNgReleaseFetcher.POMPNET_RELEASE_PAGE_PREFIX
+        )
+        assertEquals("v4.0.23", parsed.versionTag)
+        assertEquals(2, parsed.availableApks.size)
+        assertNotNull(parsed.preferredApk)
+        assertTrue(com.example.core.V2rayNgReleaseFetcher.isTrustedDownloadUrl(parsed.preferredApk!!.downloadUrl))
+
+        val shaMap = com.example.core.V2rayNgReleaseFetcher.parseSha256SumsText(
+            "2f4d1abd5a328db694f5574f7b99be739fc7b802511d719b2a09f27f283f1333  Mohammad-V2RayNG-All-Android.apk\n"
+        )
+        assertEquals(
+            "2f4d1abd5a328db694f5574f7b99be739fc7b802511d719b2a09f27f283f1333",
+            shaMap["Mohammad-V2RayNG-All-Android.apk"]
+        )
+    }
+
+    @Test
+    fun `AboutDialog displays all download sites and clears cool update badge when cleared`() {
+        val hasUpdateState = androidx.compose.runtime.mutableStateOf(true)
+        val fakeInfo = com.example.core.V2rayNgReleaseInfo(
+            versionTag = "v4.0.23",
+            versionName = "PompNet Mohammad v4.0.23",
+            publishedAt = "2026-12-12T00:00:00Z",
+            releasePageUrl = com.example.core.OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL,
+            changelog = "Updated",
+            isPrerelease = false,
+            preferredApk = com.example.core.ReleaseApkAsset(
+                name = "Mohammad-V2RayNG-All-Android.apk",
+                abi = "all-android",
+                downloadUrl = com.example.core.OfficialDownloadSites.GITHUB_APK_ALL_ANDROID,
+                sizeBytes = 91260388L,
+                sha256Digest = null,
+                signatureUrl = null,
+                isFdroid = false
+            ),
+            availableApks = emptyList()
+        )
+        composeRule.setContent {
+            PompNetTheme {
+                androidx.compose.foundation.layout.Column {
+                    com.example.ui.components.CoolUpdateBadgeIcon(
+                        icon = androidx.compose.material.icons.Icons.Default.Info,
+                        contentDescription = "Info",
+                        hasUpdate = hasUpdateState.value,
+                        tint = androidx.compose.ui.graphics.Color.White
+                    )
+                    com.example.ui.screens.AboutDialog(
+                        appReleaseCheckState = com.example.ui.ReleaseCheckState.Loaded(fakeInfo),
+                        hasAppUpdateAvailable = hasUpdateState.value,
+                        onMarkUpdateCompleted = { hasUpdateState.value = false },
+                        onDismiss = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("cool_update_active_badge", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("all_download_sites_section").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("clear_update_badge_btn").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertFalse(hasUpdateState.value)
+        composeRule.onNodeWithTag("cool_update_active_badge", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("app_up_to_date_banner").performScrollTo().assertIsDisplayed()
     }
 }

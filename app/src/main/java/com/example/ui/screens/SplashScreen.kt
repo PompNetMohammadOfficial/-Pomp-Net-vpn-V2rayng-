@@ -286,7 +286,7 @@ fun SplashScreen(
                 frostAlpha = 1.0f
             ) {
                 Text(
-                    text = "💎 تیم پمپ‌نت • برنامه‌نویسی آقا محمد • MoeinVenom 💎",
+                    text = "💎 تیم پمپ‌نت • برنامه‌نویسی آقا محمد • PompNet Mohammad 💎",
                     color = palette.primaryGlow,
                     fontSize = 10.8.sp,
                     fontWeight = FontWeight.Black,
@@ -345,16 +345,17 @@ fun SplashScreen(
 
                 Image(
                     painter = painterResource(id = R.drawable.img_pomp_app_logo),
-                    contentDescription = "POMP NET MOHAMMAD Crown Emblem",
+                    contentDescription = "PompNet Mohammad Official Logo",
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(78.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF010008))
                         .border(
                             1.8.dp,
                             Brush.linearGradient(listOf(palette.violetAccent, palette.cyberGlow)),
-                            RoundedCornerShape(20.dp)
+                            RoundedCornerShape(18.dp)
                         ),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             }
 
@@ -397,7 +398,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "MoeinVenom & Pompnet",
+                text = "PompNet Mohammad",
                 color = palette.textPrimary,
                 fontFamily = PompFonts.displayCyber,
                 fontSize = 15.5.sp,

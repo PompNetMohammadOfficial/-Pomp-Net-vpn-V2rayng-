@@ -102,7 +102,7 @@ data class AppStrings(
 
 val PersianStrings = AppStrings(
     appSubtitle = "هسته اختصاصی اپ پمپ‌نت ⚡ واقعی و پرسرعت",
-    devBannerTitle = "کد نویسی شده توسط تیم پمپ‌نت • MoeinVenom",
+    devBannerTitle = "کد نویسی شده توسط تیم پمپ نت محمد",
     devBannerSubtitle = "برنامه‌نویسی توسط آقا محمد • هسته واقعی Xray v26",
     navConnect = "اتصال",
     navStats = "آمار",
@@ -153,7 +153,7 @@ val PersianStrings = AppStrings(
     vipMessageBtn = "پیام به @NovaTunneli و خرید کانفیگ اختصاصی",
     vipCopyIdBtn = "کپی آیدی سفارش (@NovaTunneli)",
     vipWhyTitle = "چرا کانفیگ اختصاصی از @NovaTunneli؟",
-    donationTitle = "حمایت از پروژه MoeinVenom & Pompnet",
+    donationTitle = "حمایت از پروژه PompNet Mohammad",
     donationSubtitle = "کمک به پایداری سرورها و توسعه پرسرعت",
     donationDesc = "برای ارتقای سرورهای پرسرعت، جلوگیری از قطعی و استمرار این اپلیکیشن خفن، از ما حمایت کنید. دمتون گرم و دلتون شاد 💖",
     donationCardLabel = "شماره کارت بانکی:",
@@ -238,7 +238,7 @@ val EnglishStrings = AppStrings(
     vipMessageBtn = "Message @NovaTunneli to Buy VIP Config",
     vipCopyIdBtn = "Copy Order ID (@NovaTunneli)",
     vipWhyTitle = "Why Buy VIP from @NovaTunneli?",
-    donationTitle = "Support MoeinVenom & Pompnet",
+    donationTitle = "Support PompNet Mohammad",
     donationSubtitle = "Help keep high-speed servers & updates alive",
     donationDesc = "Support server upgrades and continuous development of this app. Thank you for your kindness 💖",
     donationCardLabel = "Bank Card Number:",

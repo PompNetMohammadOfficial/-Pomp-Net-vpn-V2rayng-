@@ -70,6 +70,7 @@ data class DnsPreset(
 fun ToolsAndProtocolsScreen(
     routingSettings: VpnRoutingSettings,
     isFetchingFreeConfigs: Boolean = false,
+    hasAppUpdateAvailable: Boolean = false,
     onSaveSettings: (VpnRoutingSettings) -> Unit,
     onAddServer: (ServerConfig) -> Unit,
     onGenerateWarpConfig: () -> Unit = {},
@@ -150,12 +151,14 @@ fun ToolsAndProtocolsScreen(
                     .border(1.dp, palette.primaryAccent.copy(alpha = 0.5f), CircleShape)
                     .clickable { onOpenUpdater() }
                     .padding(8.dp)
+                    .testTag("tools_updater_icon_btn")
             ) {
-                Icon(
-                    imageVector = Icons.Default.CloudDownload,
+                com.example.ui.components.CoolUpdateBadgeIcon(
+                    icon = Icons.Default.CloudDownload,
                     contentDescription = "بروزرسانی از سایت",
+                    hasUpdate = hasAppUpdateAvailable,
                     tint = palette.primaryAccent,
-                    modifier = Modifier.size(20.dp)
+                    iconSize = 20.dp
                 )
             }
         }
@@ -753,30 +756,59 @@ fun ToolsAndProtocolsScreen(
             }
         }
 
-        // 6. UPDATE & DOWNLOAD SITE HUB
+        // 6. UPDATE & ALL DOWNLOAD SITES HUB
         GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp)
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "سایت رسمی و مرکز دانلود پمپ‌نت", color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "دریافت نسخه جدید APK بدون نیاز به فیلترشکن", color = palette.textMuted, fontSize = 11.sp)
-                }
-                Button(
-                    onClick = { onOpenUpdater() },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
-                    shape = RoundedCornerShape(10.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("دانلود و بروزرسانی", color = palette.onPrimaryAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (hasAppUpdateAvailable) {
+                                "🚀 آپدیت جدید آماده است — سایت‌های دانلود و نصب"
+                            } else {
+                                "سایت‌های رسمی و مرکز دانلود PompNet Mohammad"
+                            },
+                            color = if (hasAppUpdateAvailable) Color(0xFF67E8F9) else palette.textPrimary,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "دریافت مستقیم نسخه جدید از گیت‌هاب، GitHub Pages، پرتال وب و GoFile",
+                            color = palette.textMuted,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { onOpenUpdater() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (hasAppUpdateAvailable) Color(0xFF0EA5E9) else palette.primaryAccent
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.testTag("tools_open_updater_btn")
+                    ) {
+                        Text(
+                            text = if (hasAppUpdateAvailable) "آپدیت کن ⚡!" else "دانلود و بروزرسانی",
+                            color = if (hasAppUpdateAvailable) Color.White else palette.onPrimaryAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
+
+                com.example.ui.components.AllDownloadSitesSection()
             }
         }
 

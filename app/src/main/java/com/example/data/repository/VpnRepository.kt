@@ -66,6 +66,34 @@ class VpnRepository(
 
     suspend fun ensureExclusiveSubscriptionsInitialized() = withContext(Dispatchers.IO) {
         subInitMutex.withLock {
+            val initialSubs = subscriptionDao.getAllSubscriptions().first()
+            val initialServers = serverDao.getAllServersSnapshot()
+
+            // Purge any legacy MoeinVenom subscription and its servers automatically on upgrade
+            val legacySubIds = initialSubs
+                .filter { ExclusiveSubscriptions.isLegacyRemovedSubscription(it) }
+                .map { it.id }
+                .toSet()
+            if (legacySubIds.isNotEmpty()) {
+                val serversToRemove = initialServers.filter { it.subscriptionId in legacySubIds }
+                if (serversToRemove.isNotEmpty()) {
+                    serverDao.deleteServers(serversToRemove)
+                }
+                initialSubs.filter { it.id in legacySubIds }.forEach {
+                    subscriptionDao.deleteSubscription(it)
+                    subInfoPrefs.edit()
+                        .remove("sub_${it.id}_web")
+                        .remove("sub_${it.id}_support")
+                        .apply()
+                }
+            }
+            val strayLegacyServers = initialServers.filter {
+                it.subscriptionId !in legacySubIds && ExclusiveSubscriptions.isLegacyRemovedServerName(it.name)
+            }
+            if (strayLegacyServers.isNotEmpty()) {
+                serverDao.deleteServers(strayLegacyServers)
+            }
+
             val existingSubs = subscriptionDao.getAllSubscriptions().first()
             val allServersNow = serverDao.getAllServersSnapshot()
 
@@ -445,7 +473,7 @@ class VpnRepository(
         try {
             val request = Request.Builder()
                 .url(sub.url)
-                .header("User-Agent", "v2rayNG/1.10.0 (MoeinVenom & Pompnet)")
+                .header("User-Agent", "v2rayNG/1.10.0 (PompNet Mohammad)")
                 .build()
 
             httpClient.newCall(request).execute().use { response ->

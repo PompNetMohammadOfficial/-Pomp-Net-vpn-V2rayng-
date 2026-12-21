@@ -91,6 +91,7 @@ import com.example.core.ExclusiveSubscriptions
 import com.example.ui.MainViewModel
 import com.example.ui.components.AnimatedPompNavBar
 import com.example.ui.components.AppLockOverlay
+import com.example.ui.components.CoolUpdateBadgeIcon
 import com.example.ui.components.CyberAnimatedBackground
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PompLogo
@@ -182,6 +183,9 @@ fun PompNetApp(
     val pendingScannedServer by viewModel.pendingScannedServer.collectAsState()
     val releaseCheckState by viewModel.releaseCheckState.collectAsState()
     val binaryDownloadState by viewModel.binaryDownloadState.collectAsState()
+    val appReleaseCheckState by viewModel.appReleaseCheckState.collectAsState()
+    val appBinaryDownloadState by viewModel.appBinaryDownloadState.collectAsState()
+    val hasAppUpdateAvailable by viewModel.hasAppUpdateAvailable.collectAsState()
     val qualityTestResult by viewModel.qualityTestResult.collectAsState()
     val speedHistory by viewModel.speedHistory.collectAsState()
     val exitIpInfo by viewModel.exitIpInfo.collectAsState()
@@ -227,10 +231,6 @@ fun PompNetApp(
     var isPlayStoreGuideOpen by remember { mutableStateOf(false) }
     var isThemePickerOpen by remember { mutableStateOf(false) }
 
-    val startupNotificationLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ -> }
-
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, showSplash) {
         val observer = LifecycleEventObserver { _, event ->
@@ -245,19 +245,6 @@ fun PompNetApp(
     androidx.compose.runtime.LaunchedEffect(showSplash) {
         if (!showSplash) {
             viewModel.onAppEntered(context)
-        }
-        if (!showSplash && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                val bootPrefs = context.applicationContext.getSharedPreferences("pompnet_boot_prefs", Context.MODE_PRIVATE)
-                if (!bootPrefs.getBoolean("startup_notif_prompted_v2", false)) {
-                    bootPrefs.edit().putBoolean("startup_notif_prompted_v2", true).apply()
-                    startupNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            }
         }
     }
 
@@ -308,7 +295,7 @@ fun PompNetApp(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column {
                                         Text(
-                                            text = "MoeinVenom & Pompnet",
+                                            text = "PompNet Mohammad",
                                             color = palette.textPrimary,
                                             fontFamily = PompFonts.displayCyber,
                                             fontSize = 10.sp,
@@ -371,11 +358,12 @@ fun PompNetApp(
                                     onClick = { isAboutDialogOpen = true },
                                     modifier = Modifier.testTag("about_button")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = "About",
+                                    CoolUpdateBadgeIcon(
+                                        icon = Icons.Default.Info,
+                                        contentDescription = "About & Download Sites",
+                                        hasUpdate = hasAppUpdateAvailable,
                                         tint = palette.textMuted,
-                                        modifier = Modifier.size(19.dp)
+                                        iconSize = 19.dp
                                     )
                                 }
                             },
@@ -456,6 +444,7 @@ fun PompNetApp(
                                         selectedServer,
                                         allSubscriptions
                                     ),
+                                    hasAppUpdateAvailable = hasAppUpdateAvailable,
                                     onSelectColorTheme = { viewModel.setAppColorTheme(it) },
                                     onRunQualityTest = {
                                         viewModel.runConnectionQualityTest(context)
@@ -668,6 +657,7 @@ fun PompNetApp(
                                 NavTab.PROTOCOLS -> ToolsAndProtocolsScreen(
                                     routingSettings = routingSettings,
                                     isFetchingFreeConfigs = isFetchingFreeConfigs,
+                                    hasAppUpdateAvailable = hasAppUpdateAvailable,
                                     onSaveSettings = { viewModel.updateRoutingSettings(it) },
                                     onAddServer = { viewModel.saveServer(it) },
                                     onGenerateWarpConfig = { viewModel.generateRealCloudflareWarp(context) },
@@ -797,9 +787,24 @@ fun PompNetApp(
                 )
             }
 
-            // About Dialog
+            // About & Download Sites Dialog (opened from upside-down ! / Info icon)
             if (isAboutDialogOpen) {
-                AboutDialog(onDismiss = { isAboutDialogOpen = false })
+                AboutDialog(
+                    appReleaseCheckState = appReleaseCheckState,
+                    appBinaryDownloadState = appBinaryDownloadState,
+                    hasAppUpdateAvailable = hasAppUpdateAvailable,
+                    onCheckLatestAppUpdate = { force -> viewModel.checkLatestAppUpdate(force) },
+                    onInstallAppUpdate = { asset, tag -> viewModel.downloadAndInstallAppUpdate(context, asset, tag) },
+                    onMarkUpdateCompleted = { tag -> viewModel.markAppUpdateCompleted(tag) },
+                    onOpenFullUpdater = {
+                        isAboutDialogOpen = false
+                        isUpdateDialogOpen = true
+                    },
+                    onDismiss = {
+                        viewModel.resetAppBinaryDownloadState()
+                        isAboutDialogOpen = false
+                    }
+                )
             }
 
             // Core Logs Dialog
@@ -812,10 +817,17 @@ fun PompNetApp(
                 UpdateDialog(
                     releaseCheckState = releaseCheckState,
                     binaryDownloadState = binaryDownloadState,
+                    appReleaseCheckState = appReleaseCheckState,
+                    appBinaryDownloadState = appBinaryDownloadState,
+                    hasAppUpdateAvailable = hasAppUpdateAvailable,
                     onCheckLatestRelease = { force -> viewModel.checkLatestV2rayNgRelease(force) },
                     onDownloadVerifiedBinary = { asset -> viewModel.downloadVerifiedV2rayNgBinary(context, asset) },
+                    onCheckLatestAppUpdate = { force -> viewModel.checkLatestAppUpdate(force) },
+                    onInstallAppUpdate = { asset, tag -> viewModel.downloadAndInstallAppUpdate(context, asset, tag) },
+                    onMarkUpdateCompleted = { tag -> viewModel.markAppUpdateCompleted(tag) },
                     onDismiss = {
                         viewModel.resetBinaryDownloadState()
+                        viewModel.resetAppBinaryDownloadState()
                         isUpdateDialogOpen = false
                     },
                     onOpenPlayStoreGuide = {

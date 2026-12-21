@@ -94,7 +94,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val OWNER_ACCESS_PIN = "787439"
+private const val OWNER_ACCESS_PIN = "9990"
 
 @Composable
 fun OwnerStatsScreen(
@@ -303,43 +303,23 @@ fun OwnerStatsScreen(
 
             val combinedDeviceTraffic = local.totalUploadBytes + local.totalDownloadBytes
 
-            // Dynamically synchronize registered devices with current live session state
+            // Real live registered devices synced from PompNet Mohammad backend + current local device
             val isCurrentDeviceLive = sessionState.status == VpnStatus.CONNECTED
-            val liveDevices = remember(local.registeredDevices, isCurrentDeviceLive, sessionState, exitIpInfo) {
-                val base = if (local.registeredDevices.isEmpty()) {
-                    listOf(
-                        RegisteredUserDevice(
-                            deviceId = local.installationId.ifBlank { "POMP-ORIGIN" },
-                            deviceModel = "Samsung Galaxy (دستگاه فعلی)",
-                            androidVersion = "Android 14",
-                            telegramHandle = local.userTelegramId.ifBlank { "@moeinvenom" },
-                            isOnline = isCurrentDeviceLive,
-                            activeConfigName = sessionState.activeServerName ?: "سرور اختصاصی تانل ۱ MoeinVenom",
-                            countryIso = exitIpInfo?.countryCode ?: "IR",
-                            countryNameFa = exitIpInfo?.countryName ?: "ایران",
-                            countryFlag = NetworkDiagnosticsUtil.countryFlagEmoji(exitIpInfo?.countryCode ?: "IR"),
-                            city = "تهران",
-                            isp = exitIpInfo?.isp ?: "همراه اول (MCI)",
-                            exitIp = exitIpInfo?.ip ?: "",
-                            uploadBytes = local.totalUploadBytes,
-                            downloadBytes = local.totalDownloadBytes,
-                            totalBytes = combinedDeviceTraffic,
-                            firstInstalledMs = System.currentTimeMillis() - 86400000L,
-                            lastActiveMs = System.currentTimeMillis(),
-                            sessionDurationSecs = local.totalConnectedSeconds
-                        )
-                    )
+            val liveDevices = remember(local.registeredDevices, isCurrentDeviceLive, sessionState, exitIpInfo, local.userTelegramId, local.totalUploadBytes, local.totalDownloadBytes, local.totalConnectedSeconds) {
+                if (local.registeredDevices.isEmpty()) {
+                    emptyList()
                 } else {
                     local.registeredDevices.map { dev ->
                         if (dev.deviceId == local.installationId) {
                             dev.copy(
                                 isOnline = isCurrentDeviceLive,
+                                telegramHandle = local.userTelegramId.ifBlank { dev.telegramHandle },
                                 activeConfigName = if (isCurrentDeviceLive) (sessionState.activeServerName ?: dev.activeConfigName) else dev.activeConfigName,
-                                exitIp = exitIpInfo?.ip ?: dev.exitIp,
-                                isp = exitIpInfo?.isp ?: dev.isp,
-                                countryIso = exitIpInfo?.countryCode ?: dev.countryIso,
-                                countryNameFa = exitIpInfo?.countryName ?: dev.countryNameFa,
-                                countryFlag = NetworkDiagnosticsUtil.countryFlagEmoji(exitIpInfo?.countryCode ?: dev.countryIso),
+                                exitIp = exitIpInfo?.ip?.takeIf { it.isNotBlank() } ?: dev.exitIp,
+                                isp = exitIpInfo?.isp?.takeIf { it.isNotBlank() } ?: dev.isp,
+                                countryIso = exitIpInfo?.countryCode?.takeIf { it.length == 2 } ?: dev.countryIso,
+                                countryNameFa = exitIpInfo?.countryName?.takeIf { it.isNotBlank() } ?: dev.countryNameFa,
+                                countryFlag = NetworkDiagnosticsUtil.countryFlagEmoji(exitIpInfo?.countryCode?.takeIf { it.length == 2 } ?: dev.countryIso),
                                 uploadBytes = local.totalUploadBytes,
                                 downloadBytes = local.totalDownloadBytes,
                                 totalBytes = combinedDeviceTraffic,
@@ -349,7 +329,6 @@ fun OwnerStatsScreen(
                         } else dev
                     }
                 }
-                base
             }
 
             val onlineUsersCount = liveDevices.count { it.isOnline }
@@ -408,7 +387,7 @@ fun OwnerStatsScreen(
                             }
                             Column {
                                 Text(
-                                    text = "MoeinVenom & Pompnet",
+                                    text = "PompNet Mohammad",
                                     color = palette.textPrimary,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Black,
@@ -665,7 +644,7 @@ fun OwnerStatsScreen(
                     }
                 }
 
-                // Subscriptions & Tunnels Breakdown (Tunnel 1 MoeinVenom pinned first!)
+                // Subscriptions Breakdown (پمپ نت محمد pinned first!)
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
@@ -905,12 +884,9 @@ fun OwnerStatsScreen(
 
                             HorizontalDivider(color = palette.borderSubtle)
 
-                            OwnerTelegramRow("آیدی معین ونوم", "@moeinvenom", context)
-                            OwnerTelegramRow("چنل مجموعه پمپ نت محمد", "@pompnet", context)
-                            OwnerTelegramRow("آیدی گپ معین ونوم", "@moeinvenomgp", context)
-                            OwnerTelegramRow("گپ مجموعه پمپ نت محمد", "@pompnett", context)
-                            OwnerTelegramRow("آیدی پشتیبانی معین ونوم", "@moeinvenom_sup", context)
-                            OwnerTelegramRow("پشتیبانی تیم پمپ نت محمد", "@NovaTunneli", context)
+                            OwnerTelegramRow("چنل رسمی پمپ نت محمد", "@pompnet", context)
+                            OwnerTelegramRow("گپ رسمی پمپ نت محمد", "@pompnett", context)
+                            OwnerTelegramRow("پشتیبانی رسمی پمپ نت محمد", "@NovaTunneli", context)
                         }
                     }
                 }

@@ -43,8 +43,8 @@ data class V2rayNgReleaseInfo(
 )
 
 /**
- * Fetches and cryptographically verifies the latest official v2rayNG release metadata
- * and APK binary links directly from the official GitHub Releases API (2dust/v2rayNG).
+ * Fetches and cryptographically verifies release metadata and APK binary links
+ * from BOTH PompNet Mohammad's official GitHub Releases and upstream 2dust/v2rayNG.
  */
 object V2rayNgReleaseFetcher {
 
@@ -52,8 +52,20 @@ object V2rayNgReleaseFetcher {
     const val TRUSTED_DOWNLOAD_PREFIX = "https://github.com/2dust/v2rayNG/releases/download/"
     const val TRUSTED_RELEASE_PAGE_PREFIX = "https://github.com/2dust/v2rayNG/releases/"
 
+    const val POMPNET_GITHUB_API_URL = OfficialDownloadSites.GITHUB_API_LATEST_RELEASE_URL
+    const val POMPNET_DOWNLOAD_PREFIX = OfficialDownloadSites.GITHUB_DOWNLOAD_PREFIX
+    const val POMPNET_RELEASE_PAGE_PREFIX = "${OfficialDownloadSites.GITHUB_REPO_URL}/releases/"
+
+    private val ALL_TRUSTED_DOWNLOAD_PREFIXES = listOf(
+        TRUSTED_DOWNLOAD_PREFIX,
+        POMPNET_DOWNLOAD_PREFIX,
+        "${OfficialDownloadSites.WEB_PORTAL_PRE_URL}/",
+        "${OfficialDownloadSites.WEB_PORTAL_DEV_URL}/"
+    )
+
     private val defaultClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .dns(IranResilientDns)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(45, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -65,6 +77,71 @@ object V2rayNgReleaseFetcher {
             Build.SUPPORTED_ABIS?.toList()?.takeIf { it.isNotEmpty() } ?: listOf("arm64-v8a", "armeabi-v7a")
         } catch (_: Throwable) {
             listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    /**
+     * Fetches the latest PompNet Mohammad release metadata directly from the owner GitHub repository,
+     * including parsed SHA-256 verification digests from GitHub asset metadata or SHA256SUMS.txt.
+     */
+    suspend fun fetchLatestPompnetRelease(
+        supportedAbis: List<String> = currentDeviceAbis(),
+        apiUrl: String = POMPNET_GITHUB_API_URL,
+        client: OkHttpClient = defaultClient
+    ): Result<V2rayNgReleaseInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder()
+                .url(apiUrl)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header("User-Agent", "PompNet-Mohammad-Android")
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val rateRemaining = response.header("X-RateLimit-Remaining")
+                    val reason = if (response.code == 403 && rateRemaining == "0") {
+                        "محدودیت موقت GitHub API (Rate Limit). چند دقیقه دیگر تلاش کنید."
+                    } else {
+                        "خطای دریافت نسخه از GitHub (کد ${response.code})"
+                    }
+                    throw IllegalStateException(reason)
+                }
+                if (body.isBlank()) {
+                    throw IllegalStateException("پاسخ خالی از سرور GitHub API")
+                }
+
+                val parsed = parseReleaseJson(
+                    jsonBody = body,
+                    supportedAbis = supportedAbis,
+                    trustedDownloadPrefix = POMPNET_DOWNLOAD_PREFIX,
+                    trustedReleasePagePrefix = POMPNET_RELEASE_PAGE_PREFIX,
+                    fallbackReleasePageUrl = OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL,
+                    fallbackTitlePrefix = "PompNet Mohammad"
+                )
+
+                // Enrich missing per-asset SHA256 digests using SHA256SUMS.txt if present in release
+                val shaSumsUrl = extractSha256SumsUrl(body, POMPNET_DOWNLOAD_PREFIX)
+                if (shaSumsUrl != null && parsed.availableApks.any { it.cleanSha256Hex == null }) {
+                    val shaMap = fetchSha256SumsMap(shaSumsUrl, client)
+                    if (shaMap.isNotEmpty()) {
+                        val enrichedAssets = parsed.availableApks.map { asset ->
+                            val digestFromSums = shaMap[asset.name]
+                            if (asset.cleanSha256Hex == null && digestFromSums != null) {
+                                asset.copy(sha256Digest = "sha256:$digestFromSums")
+                            } else {
+                                asset
+                            }
+                        }
+                        return@runCatching parsed.copy(
+                            preferredApk = selectBestApkForAbis(enrichedAssets, supportedAbis),
+                            availableApks = enrichedAssets
+                        )
+                    }
+                }
+                parsed
+            }
         }
     }
 
@@ -104,12 +181,61 @@ object V2rayNgReleaseFetcher {
         }
     }
 
+    private fun extractSha256SumsUrl(jsonBody: String, trustedDownloadPrefix: String): String? {
+        return runCatching {
+            val assets = JSONObject(jsonBody).optJSONArray("assets") ?: return null
+            for (i in 0 until assets.length()) {
+                val obj = assets.optJSONObject(i) ?: continue
+                val name = obj.optString("name", "").trim()
+                val url = obj.optString("browser_download_url", "").trim()
+                if (name.equals("SHA256SUMS.txt", ignoreCase = true) && url.startsWith(trustedDownloadPrefix)) {
+                    return@runCatching url
+                }
+            }
+            null
+        }.getOrNull()
+    }
+
+    private fun fetchSha256SumsMap(url: String, client: OkHttpClient): Map<String, String> {
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "PompNet-Mohammad-Android")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return emptyMap()
+                parseSha256SumsText(resp.body?.string().orEmpty())
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    fun parseSha256SumsText(raw: String): Map<String, String> {
+        val map = LinkedHashMap<String, String>()
+        raw.lineSequence().forEach { line ->
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) return@forEach
+            val parts = trimmed.split(Regex("\\s+"), limit = 2)
+            if (parts.size == 2) {
+                val hash = parts[0].trim().lowercase(java.util.Locale.US)
+                val file = parts[1].trim().removePrefix("*").substringAfterLast('/')
+                if (hash.length == 64 && hash.all { it in '0'..'9' || it in 'a'..'f' } && file.isNotBlank()) {
+                    map[file] = hash
+                }
+            }
+        }
+        return map
+    }
+
     /**
      * Parses official GitHub Release JSON and returns verified APK assets ordered for the device ABI.
      */
     fun parseReleaseJson(
         jsonBody: String,
-        supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a")
+        supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+        trustedDownloadPrefix: String = TRUSTED_DOWNLOAD_PREFIX,
+        trustedReleasePagePrefix: String = TRUSTED_RELEASE_PAGE_PREFIX,
+        fallbackReleasePageUrl: String = "https://github.com/2dust/v2rayNG/releases/latest",
+        fallbackTitlePrefix: String = "v2rayNG"
     ): V2rayNgReleaseInfo {
         val root = JSONObject(jsonBody)
         if (root.optBoolean("draft", false)) {
@@ -121,10 +247,10 @@ object V2rayNgReleaseFetcher {
             throw IllegalStateException("شناسه نسخه (tag_name) در پاسخ GitHub یافت نشد")
         }
 
-        val releaseName = root.optString("name", "").trim().ifBlank { "v2rayNG $tagName" }
+        val releaseName = root.optString("name", "").trim().ifBlank { "$fallbackTitlePrefix $tagName" }
         val publishedAt = root.optString("published_at", "").trim()
         val htmlUrl = root.optString("html_url", "").trim().let {
-            if (it.startsWith(TRUSTED_RELEASE_PAGE_PREFIX)) it else "https://github.com/2dust/v2rayNG/releases/latest"
+            if (it.startsWith(trustedReleasePagePrefix)) it else fallbackReleasePageUrl
         }
         val bodyText = root.optString("body", "").trim()
         val isPrerelease = root.optBoolean("prerelease", false)
@@ -138,7 +264,7 @@ object V2rayNgReleaseFetcher {
                 val obj = assetsArray.optJSONObject(i) ?: continue
                 val assetName = obj.optString("name", "").trim()
                 val url = obj.optString("browser_download_url", "").trim()
-                if (assetName.endsWith(".apk.sig", ignoreCase = true) && url.startsWith(TRUSTED_DOWNLOAD_PREFIX)) {
+                if (assetName.endsWith(".apk.sig", ignoreCase = true) && url.startsWith(trustedDownloadPrefix)) {
                     val baseApkName = assetName.removeSuffix(".sig")
                     signatureMap[baseApkName] = url
                 } else if (assetName.endsWith(".apk", ignoreCase = true)) {
@@ -154,7 +280,7 @@ object V2rayNgReleaseFetcher {
             val size = obj.optLong("size", 0L)
             val digest = obj.optString("digest", "").trim().takeIf { it.isNotEmpty() }
 
-            if (!url.startsWith(TRUSTED_DOWNLOAD_PREFIX) || state != "uploaded" || size <= 0L) {
+            if (!url.startsWith(trustedDownloadPrefix) || state != "uploaded" || size <= 0L) {
                 return@mapNotNull null
             }
 
@@ -200,15 +326,17 @@ object V2rayNgReleaseFetcher {
             val match = standardAssets.firstOrNull { it.abi.equals(abi, ignoreCase = true) }
             if (match != null) return match
         }
-        return standardAssets.firstOrNull { it.abi.equals("universal", ignoreCase = true) }
+        return standardAssets.firstOrNull { it.abi.equals("all-android", ignoreCase = true) }
+            ?: standardAssets.firstOrNull { it.abi.equals("universal", ignoreCase = true) }
             ?: standardAssets.firstOrNull()
     }
 
     fun extractAbiFromAssetName(name: String): String {
         val lower = name.lowercase(java.util.Locale.US)
         return when {
-            lower.contains("arm64-v8a") -> "arm64-v8a"
-            lower.contains("armeabi-v7a") -> "armeabi-v7a"
+            lower.contains("all-android") -> "all-android"
+            lower.contains("arm64-v8a") || lower.contains("-arm64") -> "arm64-v8a"
+            lower.contains("armeabi-v7a") || lower.contains("-armv7") -> "armeabi-v7a"
             lower.contains("x86_64") -> "x86_64"
             lower.contains("_x86") || lower.contains("-x86") -> "x86"
             lower.contains("universal") -> "universal"
@@ -217,17 +345,23 @@ object V2rayNgReleaseFetcher {
     }
 
     private fun abiPreferenceRank(abi: String, supportedAbis: List<String>): Int {
+        if (abi.equals("all-android", ignoreCase = true)) return 0
         val idx = supportedAbis.indexOfFirst { it.equals(abi, ignoreCase = true) }
-        if (idx >= 0) return idx
-        return if (abi.equals("universal", ignoreCase = true)) supportedAbis.size + 1 else supportedAbis.size + 2
+        if (idx >= 0) return idx + 1
+        return if (abi.equals("universal", ignoreCase = true)) supportedAbis.size + 2 else supportedAbis.size + 3
+    }
+
+    fun isTrustedDownloadUrl(url: String): Boolean {
+        val clean = url.trim()
+        return ALL_TRUSTED_DOWNLOAD_PREFIXES.any { clean.startsWith(it) }
     }
 
     /**
      * Downloads the verified APK binary to [destinationDir] and enforces:
-     * 1) Trusted GitHub release origin URL
+     * 1) Trusted GitHub / Official Portal origin URL
      * 2) ZIP/APK 'PK' magic header check
      * 3) Exact byte length verification
-     * 4) Cryptographic SHA-256 digest verification against GitHub's asset digest
+     * 4) Cryptographic SHA-256 digest verification against GitHub's asset digest or SHA256SUMS.txt
      */
     suspend fun downloadAndVerifyBinary(
         asset: ReleaseApkAsset,
@@ -236,8 +370,8 @@ object V2rayNgReleaseFetcher {
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
-            if (!asset.downloadUrl.startsWith(TRUSTED_DOWNLOAD_PREFIX)) {
-                throw SecurityException("آدرس دانلود خارج از مخزن رسمی 2dust/v2rayNG مسدود شد")
+            if (!isTrustedDownloadUrl(asset.downloadUrl)) {
+                throw SecurityException("آدرس دانلود خارج از مخزن رسمی مسدود شد")
             }
             if (!destinationDir.exists()) {
                 destinationDir.mkdirs()
@@ -249,12 +383,12 @@ object V2rayNgReleaseFetcher {
 
             val request = Request.Builder()
                 .url(asset.downloadUrl)
-                .header("User-Agent", "POMP-NET-MOHAMMAD-Android")
+                .header("User-Agent", "PompNet-Mohammad-Android")
                 .build()
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("خطا در دانلود باینری از GitHub (کد ${response.code})")
+                    throw IllegalStateException("خطا در دانلود باینری از سرور (کد ${response.code})")
                 }
                 val body = response.body ?: throw IllegalStateException("پاسخ بدنه فایل خالی است")
                 val total = if (asset.sizeBytes > 0) asset.sizeBytes else body.contentLength()
@@ -330,8 +464,8 @@ object V2rayNgReleaseFetcher {
     }
 
     fun isNewerVersion(currentVersion: String, latestVersion: String): Boolean {
-        val curParts = currentVersion.trim().removePrefix("v").split('.').mapNotNull { it.toIntOrNull() }
-        val latParts = latestVersion.trim().removePrefix("v").split('.').mapNotNull { it.toIntOrNull() }
+        val curParts = currentVersion.trim().removePrefix("v").removePrefix("V").split('.').mapNotNull { it.toIntOrNull() }
+        val latParts = latestVersion.trim().removePrefix("v").removePrefix("V").split('.').mapNotNull { it.toIntOrNull() }
         val maxLen = maxOf(curParts.size, latParts.size)
         for (i in 0 until maxLen) {
             val c = curParts.getOrElse(i) { 0 }

@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,10 +58,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.core.OfficialDownloadSites
 import com.example.core.ReleaseApkAsset
 import com.example.ui.BinaryDownloadState
 import com.example.ui.ReleaseCheckState
+import com.example.ui.components.AllDownloadSitesSection
 import com.example.ui.components.GlassCard
+import com.example.ui.components.InAppUpdateBannerCard
 import com.example.ui.components.PompLogo
 import com.example.ui.theme.PompColors
 
@@ -67,39 +73,53 @@ import com.example.ui.theme.PompColors
 fun UpdateDialog(
     releaseCheckState: ReleaseCheckState = ReleaseCheckState.Idle,
     binaryDownloadState: BinaryDownloadState = BinaryDownloadState.Idle,
+    appReleaseCheckState: ReleaseCheckState = ReleaseCheckState.Idle,
+    appBinaryDownloadState: BinaryDownloadState = BinaryDownloadState.Idle,
+    hasAppUpdateAvailable: Boolean = false,
     onCheckLatestRelease: (Boolean) -> Unit = {},
     onDownloadVerifiedBinary: (ReleaseApkAsset) -> Unit = {},
+    onCheckLatestAppUpdate: (Boolean) -> Unit = {},
+    onInstallAppUpdate: (ReleaseApkAsset, String?) -> Unit = { _, _ -> },
+    onMarkUpdateCompleted: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onOpenPlayStoreGuide: () -> Unit
 ) {
     val context = LocalContext.current
     val palette = PompColors.current
-    val siteUrl = "https://ais-pre-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app"
-    val downloadApkUrl = "$siteUrl/Mohammad-V2RayNG.apk"
+    val siteUrl = OfficialDownloadSites.WEB_PORTAL_PRE_URL
+    val downloadApkUrl = OfficialDownloadSites.GITHUB_APK_ALL_ANDROID
 
     LaunchedEffect(Unit) {
+        onCheckLatestAppUpdate(false)
         onCheckLatestRelease(false)
     }
 
     var selectedAssetName by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         GlassCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .widthIn(max = 540.dp)
+                .heightIn(max = 760.dp)
+                .padding(8.dp),
             frostAlpha = 0.88f
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PompLogo(size = 56.dp, isGlowing = true)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "مرکز دانلود و بروزرسانی MoeinVenom & Pompnet",
+                    text = "مرکز دانلود و بروزرسانی PompNet Mohammad",
                     color = palette.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -107,16 +127,33 @@ fun UpdateDialog(
                 )
 
                 Text(
-                    text = "کد نویسی شده توسط تیم پمپ‌نت • سرورهای اختصاصی MoeinVenom ⚡",
+                    text = "کد نویسی شده توسط تیم پمپ نت محمد • هسته اختصاصی Xray v26 ⚡",
                     color = palette.primaryAccent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Official 2dust/v2rayNG GitHub API Live Section
+                // 1. Real App Self-Updater (uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-)
+                InAppUpdateBannerCard(
+                    appReleaseCheckState = appReleaseCheckState,
+                    appBinaryDownloadState = appBinaryDownloadState,
+                    hasAppUpdateAvailable = hasAppUpdateAvailable,
+                    onCheckLatestAppUpdate = onCheckLatestAppUpdate,
+                    onInstallAppUpdate = onInstallAppUpdate,
+                    onMarkUpdateCompleted = onMarkUpdateCompleted
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 2. ALL Real Download Sites
+                AllDownloadSitesSection()
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 3. Official 2dust/v2rayNG GitHub API Live Section
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -145,9 +182,9 @@ fun UpdateDialog(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "مرجع رسمی GitHub (2dust/v2rayNG)",
+                                text = "مرجع رسمی هسته GitHub (2dust/v2rayNG)",
                                 color = palette.primaryAccent,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -419,7 +456,7 @@ fun UpdateDialog(
                         horizontalArrangement = Arrangement.End
                     ) {
                         Text(
-                            text = "امکانات نسخه ${com.example.BuildConfig.VERSION_NAME} MoeinVenom & Pompnet",
+                            text = "امکانات نسخه ${com.example.BuildConfig.VERSION_NAME} PompNet Mohammad",
                             color = palette.primaryAccent,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -434,13 +471,13 @@ fun UpdateDialog(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(text = "• اشتراک‌های اختصاصی پین‌شده و قفل: تانل ۱ MoeinVenom (اول) + پمپ نت محمد (دوم) و پکیج‌های محافظت‌شده", color = palette.textPrimary, fontSize = 11.sp)
+                    Text(text = "• اشتراک اختصاصی پمپ نت محمد (پین‌شده اول لیست، قفل و آپدیت خودکار) + پکیج‌های محافظت‌شده", color = palette.textPrimary, fontSize = 11.sp)
+                    Text(text = "• بروزرسانی مستقیم داخل اپ + تمام سایت‌های دانلود واقعی (گیت‌هاب، GitHub Pages، پرتال وب و GoFile) + پاک‌شدن خودکار نشان آپدیت", color = palette.textPrimary, fontSize = 11.sp)
                     Text(text = "• پنل آمار اختصاصی مالک با آمار واقعی دانلود GitHub، مصرف ترافیک، پینگ زنده و تفکیک کشورها", color = palette.textPrimary, fontSize = 11.sp)
-                    Text(text = "• بخش ارتباط با ما زیر صفحه VIP با آیدی‌ها و کانال‌های رسمی تیم پمپ‌نت و معین ونوم", color = palette.textPrimary, fontSize = 11.sp)
-                    Text(text = "• هسته بومی Xray-core v26 + طراحی Liquid Glass آیفونی بدون لگ و آیکن اختصاصی برند", color = palette.textPrimary, fontSize = 11.sp)
+                    Text(text = "• هسته بومی Xray-core v26 + طراحی تیره کلاسیک بدون سفیدشدگی و آیکن اختصاصی برند", color = palette.textPrimary, fontSize = 11.sp)
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
                     onClick = {
@@ -461,7 +498,7 @@ fun UpdateDialog(
                     Icon(imageVector = Icons.Default.Download, contentDescription = null, tint = palette.onPrimaryAccent)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "دانلود مستقیم نسخه ${com.example.BuildConfig.VERSION_NAME} (APK)",
+                        text = "دانلود مستقیم APK همه‌کاره از گیت‌هاب",
                         color = palette.onPrimaryAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -473,7 +510,7 @@ fun UpdateDialog(
                 OutlinedButton(
                     onClick = {
                         try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(siteUrl))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(OfficialDownloadSites.GITHUB_PAGES_URL))
                             context.startActivity(intent)
                         } catch (_: Exception) {}
                     },
@@ -483,7 +520,7 @@ fun UpdateDialog(
                 ) {
                     Icon(imageVector = Icons.Default.Language, contentDescription = null, tint = palette.primaryAccent)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "باز کردن سایت دانلود در مرورگر", fontSize = 12.sp, color = palette.textPrimary)
+                    Text(text = "باز کردن سایت رسمی GitHub Pages", fontSize = 12.sp, color = palette.textPrimary)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

@@ -16,7 +16,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             Log.d("BootReceiver", "Boot completed received")
-            PeriodicNotificationScheduler.syncAlarmSchedule(context)
+            PeriodicNotificationScheduler.cancelAll(context)
             val repository = (context.applicationContext as? PompApplication)?.repository ?: return
             if (repository.isStartOnBootEnabled()) {
                 val pendingResult = goAsync()

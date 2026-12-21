@@ -23,7 +23,7 @@ data class FreeConfigAutomationPrefs(
     val autoSortByPing: Boolean = true,
     val preferredCountry: String = "ALL",
     val preferredProtocol: String = "ALL",
-    val notifyNewServers: Boolean = true,
+    val notifyNewServers: Boolean = false,
     val twoColumnServers: Boolean = false,
     val connectButtonScale: Float = 1.0f
 )
@@ -205,7 +205,7 @@ object FreeConfigSourceStore {
             autoSortByPing = prefs.getBoolean(KEY_AUTO_SORT_PING, true),
             preferredCountry = prefs.getString(KEY_PREFERRED_COUNTRY, "ALL") ?: "ALL",
             preferredProtocol = prefs.getString(KEY_PREFERRED_PROTOCOL, "ALL") ?: "ALL",
-            notifyNewServers = prefs.getBoolean(KEY_NOTIFY_NEW, true),
+            notifyNewServers = prefs.getBoolean(KEY_NOTIFY_NEW, false),
             twoColumnServers = prefs.getBoolean(KEY_TWO_COL_SERVERS, false),
             connectButtonScale = prefs.getFloat(KEY_CONNECT_BTN_SCALE, 1.0f).coerceIn(0.8f, 1.24f)
         )

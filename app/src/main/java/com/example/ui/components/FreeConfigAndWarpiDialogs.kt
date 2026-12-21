@@ -80,25 +80,14 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 fun sharePompNetApp(context: Context) {
-    val shareText = buildString {
-        appendLine("🚀 POMP NET MOHAMMAD & MoeinVenom v${com.example.BuildConfig.VERSION_NAME}")
-        appendLine("کلاینت سریع و ضد فیلتر Xray-core v26 + سرورهای اختصاصی MoeinVenom")
-        appendLine("• پشتیبانی کامل از VLESS Reality، Hysteria2، VMess، Trojan، WireGuard")
-        appendLine("• تست پینگ واقعی، اشتراک‌گذاری با کامپیوتر و آپدیت خودکار سرورها")
-        appendLine()
-        appendLine("📦 دانلود نسخه جدید از گیت‌هاب:")
-        appendLine("https://github.com/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-/releases/latest")
-        appendLine()
-        appendLine("🌐 سایت رسمی دانلود:")
-        append("https://uxurx7rh7e7xr73uue73e8.github.io/-Pomp-Net-vpn-V2rayng-/")
-    }
+    val shareText = com.example.core.OfficialDownloadSites.buildShareMessage()
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "POMP NET MOHAMMAD & MoeinVenom VPN")
+        putExtra(Intent.EXTRA_SUBJECT, "PompNet Mohammad VPN")
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     runCatching {
-        context.startActivity(Intent.createChooser(intent, "اشتراک‌گذاری POMP NET MOHAMMAD & MoeinVenom"))
+        context.startActivity(Intent.createChooser(intent, "اشتراک‌گذاری PompNet Mohammad"))
     }
 }
 

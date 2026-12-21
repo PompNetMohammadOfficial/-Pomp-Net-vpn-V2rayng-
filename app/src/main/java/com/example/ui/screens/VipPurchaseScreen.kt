@@ -387,7 +387,7 @@ fun VipPurchaseScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (isEn) "MoeinVenom & PompNet Official Network" else "شبکه رسمی معین ونوم و پمپ‌نت",
+                        text = if (isEn) "PompNet Mohammad Official Network" else "شبکه رسمی پمپ نت محمد",
                         color = palette.primaryAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -397,12 +397,9 @@ fun VipPurchaseScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     val contacts = listOf(
-                        Triple("آیدی معین ونوم", "@moeinvenom", "https://t.me/moeinvenom"),
-                        Triple("چنل مجموعه پمپ نت محمد", "@pompnet", "https://t.me/pompnet"),
-                        Triple("آیدی گپ معین ونوم", "@moeinvenomgp", "https://t.me/moeinvenomgp"),
-                        Triple("گپ مجموعه پمپ نت محمد", "@pompnett", "https://t.me/pompnett"),
-                        Triple("آیدی پشتیبانی معین ونوم", "@moeinvenom_sup", "https://t.me/moeinvenom_sup"),
-                        Triple("پشتیبانی تیم پمپ نت محمد", "@NovaTunneli", "https://t.me/NovaTunneli")
+                        Triple("چنل رسمی پمپ نت محمد", "@pompnet", "https://t.me/pompnet"),
+                        Triple("گپ رسمی پمپ نت محمد", "@pompnett", "https://t.me/pompnett"),
+                        Triple("پشتیبانی رسمی پمپ نت محمد", "@NovaTunneli", "https://t.me/NovaTunneli")
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

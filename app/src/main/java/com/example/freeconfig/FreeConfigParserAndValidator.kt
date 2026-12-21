@@ -363,7 +363,7 @@ object FreeConfigParserAndValidator {
             if (sec == "reality" && srv.publicKey.isBlank()) return null
         }
 
-        val cleanName = "MoeinVenom & PompNet • $proto Node"
+        val cleanName = "PompNet Mohammad • $proto Node"
         val countryCode = NetworkDiagnosticsUtil.inferCountryCode(srv.name, srv.server)
         val (flag, resolvedCountryFa) = NetworkDiagnosticsUtil.resolveFlagAndCountryFa(srv.name, srv.server)
         val countryLabelFa = if (countryCode == "INT") "نامشخص" else resolvedCountryFa
@@ -387,7 +387,7 @@ object FreeConfigParserAndValidator {
             countryNameFa = countryLabelFa,
             flagEmoji = flag,
             origin = origin,
-            sourceLabel = "MoeinVenom & PompNet",
+            sourceLabel = "PompNet Mohammad",
             rawPayload = rawPayload.ifBlank { ConfigParser.toUri(safeSrv) },
             serverConfig = safeSrv,
             isEnabled = true,

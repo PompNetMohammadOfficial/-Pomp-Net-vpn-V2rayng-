@@ -8,8 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -41,7 +43,7 @@ data class RegisteredUserDevice(
     val countryNameFa: String = "ایران",
     val countryFlag: String = "🇮🇷",
     val city: String = "تهران",
-    val isp: String = "همراه اول (MCI)",
+    val isp: String = "",
     val exitIp: String = "",
     val uploadBytes: Long = 0L,
     val downloadBytes: Long = 0L,
@@ -59,7 +61,11 @@ data class LocalDeviceTelemetry(
     val totalConnectedSeconds: Long = 0L,
     val userTelegramId: String = "",
     val countryTrafficBytes: Map<String, Long> = emptyMap(),
-    val registeredDevices: List<RegisteredUserDevice> = emptyList()
+    val registeredDevices: List<RegisteredUserDevice> = emptyList(),
+    val serverOnlineCount: Int = 0,
+    val serverTotalDevicesCount: Int = 0,
+    val serverLastSyncedMs: Long = 0L,
+    val serverSyncError: String? = null
 )
 
 data class OwnerTelemetryState(
@@ -68,10 +74,10 @@ data class OwnerTelemetryState(
 )
 
 /**
- * Tracks 100% genuine owner telemetry:
+ * Tracks 100% genuine owner telemetry for PompNet Mohammad:
+ *  - Real live device presence synced to official PompNet Mohammad backend (/api/telemetry/heartbeat & /stats)
  *  - Official GitHub repository & releases download counts via GitHub REST API
  *  - Persisted local cumulative VPN upload/download, sessions, connected time, and per-country bytes
- *  - Active device instance registration, online status, Telegram handle, and geographic telemetry
  */
 object OwnerTelemetryManager {
 
@@ -79,13 +85,24 @@ object OwnerTelemetryManager {
     private const val GITHUB_REPO_API = "https://api.github.com/repos/uxurx7rh7e7xr73uue73e8/-Pomp-Net-vpn-V2rayng-"
     private const val GITHUB_RELEASES_API = "$GITHUB_REPO_API/releases?per_page=30"
 
+    private val TELEMETRY_ENDPOINTS = listOf(
+        OfficialDownloadSites.WEB_PORTAL_PRE_URL,
+        OfficialDownloadSites.WEB_PORTAL_DEV_URL
+    )
+    private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    private const val ONLINE_WINDOW_MS = 120_000L
+
     private val lock = Any()
+    @Volatile
+    private var lastRemotePushMs: Long = 0L
+    @Volatile
+    private var lastRemotePushOnline: Boolean? = null
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .dns(IranResilientDns)
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(7, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
             .followRedirects(true)
             .build()
     }
@@ -106,7 +123,7 @@ object OwnerTelemetryManager {
 
             var installId = p.getString("device_installation_id", null)
             if (installId.isNullOrBlank()) {
-                installId = "POMP-" + UUID.randomUUID().toString().take(6).uppercase()
+                installId = "POMP-" + UUID.randomUUID().toString().take(8).uppercase()
                 p.edit().putString("device_installation_id", installId).apply()
             }
 
@@ -122,41 +139,56 @@ object OwnerTelemetryManager {
             val userTg = p.getString("user_telegram_id", "") ?: ""
 
             val devicesRaw = p.getString("registered_devices_json", "[]") ?: "[]"
-            val loadedDevices = parseRegisteredDevices(devicesRaw).toMutableList()
+            val loadedDevices = parseRegisteredDevices(devicesRaw)
+                .filterNot { ExclusiveSubscriptions.isLegacyRemovedServerName(it.activeConfigName) || it.telegramHandle.contains("moein", true) }
+                .toMutableList()
 
-            // Ensure current device profile is always present and up-to-date
             val modelName = runCatching {
                 val m = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
                 "$m ${Build.MODEL}"
             }.getOrDefault("Android Device")
             val androidVer = "Android ${Build.VERSION.RELEASE}"
 
-            val currentDeviceIdx = loadedDevices.indexOfFirst { it.deviceId == installId }
+            val savedConfig = p.getString("device_active_config", "پمپ نت محمد") ?: "پمپ نت محمد"
+            val cleanConfig = if (ExclusiveSubscriptions.isLegacyRemovedServerName(savedConfig)) "پمپ نت محمد" else savedConfig
+
+            val now = System.currentTimeMillis()
             val currentDevice = RegisteredUserDevice(
                 deviceId = installId,
                 deviceModel = modelName,
                 androidVersion = androidVer,
-                telegramHandle = userTg.ifBlank { "@moeinvenom" },
+                telegramHandle = userTg.ifBlank { "" },
                 isOnline = p.getBoolean("device_is_online", false),
-                activeConfigName = p.getString("device_active_config", "سرور اختصاصی تانل ۱ MoeinVenom") ?: "",
+                activeConfigName = cleanConfig,
                 countryIso = p.getString("device_country_iso", "IR") ?: "IR",
                 countryNameFa = p.getString("device_country_name", "ایران") ?: "ایران",
                 countryFlag = NetworkDiagnosticsUtil.countryFlagEmoji(p.getString("device_country_iso", "IR") ?: "IR"),
-                city = p.getString("device_city", "تهران") ?: "تهران",
-                isp = p.getString("device_isp", "همراه اول (MCI)") ?: "همراه اول (MCI)",
+                city = p.getString("device_city", "") ?: "",
+                isp = p.getString("device_isp", "") ?: "",
                 exitIp = p.getString("device_exit_ip", "") ?: "",
                 uploadBytes = totalUp,
                 downloadBytes = totalDown,
                 totalBytes = totalUp + totalDown,
                 firstInstalledMs = firstInstallTime,
-                lastActiveMs = p.getLong("device_last_active_ms", System.currentTimeMillis()),
+                lastActiveMs = p.getLong("device_last_active_ms", now),
                 sessionDurationSecs = totalSecs
             )
 
+            val currentDeviceIdx = loadedDevices.indexOfFirst { it.deviceId == installId }
             if (currentDeviceIdx >= 0) {
                 loadedDevices[currentDeviceIdx] = currentDevice
             } else {
                 loadedDevices.add(0, currentDevice)
+            }
+
+            // Recompute real online count strictly from fresh active devices
+            val sortedDevices = loadedDevices.sortedWith(
+                compareByDescending<RegisteredUserDevice> { it.isOnline && (now - it.lastActiveMs) <= ONLINE_WINDOW_MS }
+                    .thenByDescending { it.lastActiveMs }
+            )
+            val realOnline = sortedDevices.count { dev ->
+                if (dev.deviceId == installId) dev.isOnline
+                else dev.isOnline && (now - dev.lastActiveMs) <= ONLINE_WINDOW_MS
             }
 
             val loaded = OwnerTelemetryState(
@@ -182,7 +214,11 @@ object OwnerTelemetryManager {
                     totalConnectedSeconds = totalSecs,
                     userTelegramId = userTg,
                     countryTrafficBytes = countryMap,
-                    registeredDevices = loadedDevices
+                    registeredDevices = sortedDevices,
+                    serverOnlineCount = realOnline,
+                    serverTotalDevicesCount = sortedDevices.size,
+                    serverLastSyncedMs = p.getLong("server_telemetry_last_sync_ms", 0L),
+                    serverSyncError = p.getString("server_telemetry_error", null)
                 )
             )
             _state.value = loaded
@@ -191,6 +227,7 @@ object OwnerTelemetryManager {
     }
 
     fun recordSessionStart(context: Context) {
+        val deviceSnapshot: RegisteredUserDevice
         synchronized(lock) {
             val p = prefs(context)
             val nextSessions = p.getLong("local_sessions_count", 0L) + 1L
@@ -199,8 +236,10 @@ object OwnerTelemetryManager {
                 .putBoolean("device_is_online", true)
                 .putLong("device_last_active_ms", System.currentTimeMillis())
                 .apply()
-            loadState(context)
+            val s = loadState(context)
+            deviceSnapshot = s.local.registeredDevices.firstOrNull { it.deviceId == s.local.installationId } ?: return
         }
+        pushHeartbeatAsync(deviceSnapshot, force = true)
     }
 
     fun recordTrafficDelta(
@@ -211,6 +250,7 @@ object OwnerTelemetryManager {
         durationSecsDelta: Long
     ) {
         if (upDelta <= 0L && downDelta <= 0L && durationSecsDelta <= 0L) return
+        val deviceSnapshot: RegisteredUserDevice?
         synchronized(lock) {
             val p = prefs(context)
             val newUp = p.getLong("local_total_up", 0L) + upDelta.coerceAtLeast(0L)
@@ -236,7 +276,11 @@ object OwnerTelemetryManager {
                 .putBoolean("device_is_online", true)
                 .apply()
 
-            loadState(context)
+            val s = loadState(context)
+            deviceSnapshot = s.local.registeredDevices.firstOrNull { it.deviceId == s.local.installationId }
+        }
+        if (deviceSnapshot != null) {
+            pushHeartbeatAsync(deviceSnapshot, force = false)
         }
     }
 
@@ -250,8 +294,12 @@ object OwnerTelemetryManager {
         city: String?,
         isp: String?
     ) {
+        val deviceSnapshot: RegisteredUserDevice?
+        val onlineChanged: Boolean
         synchronized(lock) {
             val p = prefs(context)
+            val prevOnline = p.getBoolean("device_is_online", false)
+            onlineChanged = prevOnline != isOnline
             val editor = p.edit()
                 .putBoolean("device_is_online", isOnline)
                 .putLong("device_last_active_ms", System.currentTimeMillis())
@@ -264,7 +312,11 @@ object OwnerTelemetryManager {
             if (!isp.isNullOrBlank()) editor.putString("device_isp", isp)
 
             editor.apply()
-            loadState(context)
+            val s = loadState(context)
+            deviceSnapshot = s.local.registeredDevices.firstOrNull { it.deviceId == s.local.installationId }
+        }
+        if (deviceSnapshot != null) {
+            pushHeartbeatAsync(deviceSnapshot, force = onlineChanged)
         }
     }
 
@@ -272,11 +324,150 @@ object OwnerTelemetryManager {
         val cleaned = rawHandle.trim().let {
             if (it.isBlank()) "" else if (it.startsWith("@")) it else "@$it"
         }
+        val stateAfter: OwnerTelemetryState
         synchronized(lock) {
             prefs(context).edit().putString("user_telegram_id", cleaned).apply()
-            return loadState(context)
+            stateAfter = loadState(context)
+        }
+        stateAfter.local.registeredDevices.firstOrNull { it.deviceId == stateAfter.local.installationId }?.let {
+            pushHeartbeatAsync(it, force = true)
+        }
+        return stateAfter
+    }
+
+    private fun pushHeartbeatAsync(device: RegisteredUserDevice, force: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!force && lastRemotePushOnline == device.isOnline && (now - lastRemotePushMs) < 25_000L) {
+            return
+        }
+        lastRemotePushMs = now
+        lastRemotePushOnline = device.isOnline
+
+        Thread {
+            runCatching {
+                pushHeartbeatBlocking(device)
+            }
+        }.apply {
+            isDaemon = true
+            name = "pompnet-telemetry-hb"
+            start()
         }
     }
+
+    private fun pushHeartbeatBlocking(device: RegisteredUserDevice): Boolean {
+        val payload = JSONObject().apply {
+            put("deviceId", device.deviceId)
+            put("deviceModel", device.deviceModel)
+            put("androidVersion", device.androidVersion)
+            put("telegramHandle", device.telegramHandle)
+            put("isOnline", device.isOnline)
+            put("activeConfigName", device.activeConfigName)
+            put("countryIso", device.countryIso)
+            put("countryNameFa", device.countryNameFa)
+            put("countryFlag", device.countryFlag)
+            put("city", device.city)
+            put("isp", device.isp)
+            put("exitIp", device.exitIp)
+            put("uploadBytes", device.uploadBytes)
+            put("downloadBytes", device.downloadBytes)
+            put("sessionDurationSecs", device.sessionDurationSecs)
+            put("firstInstalledMs", device.firstInstalledMs)
+        }.toString()
+
+        for (baseUrl in TELEMETRY_ENDPOINTS) {
+            val ok = runCatching {
+                val req = Request.Builder()
+                    .url("${baseUrl.trimEnd('/')}/api/telemetry/heartbeat")
+                    .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                    .header("User-Agent", "PompNet-Mohammad-Android/4.0.0")
+                    .build()
+                httpClient.newCall(req).execute().use { it.isSuccessful }
+            }.getOrDefault(false)
+            if (ok) return true
+        }
+        return false
+    }
+
+    suspend fun fetchLiveConnectedUsers(context: Context, ownerPin: String): OwnerTelemetryState =
+        withContext(Dispatchers.IO) {
+            val cleanPin = ownerPin.trim()
+            val localState = loadState(context)
+            // Ensure current device is synced to live server before reading back directory
+            localState.local.registeredDevices.firstOrNull { it.deviceId == localState.local.installationId }?.let {
+                runCatching { pushHeartbeatBlocking(it) }
+            }
+
+            var fetchedDevices: List<RegisteredUserDevice>? = null
+            var lastErr: String? = null
+
+            for (baseUrl in TELEMETRY_ENDPOINTS) {
+                try {
+                    val req = Request.Builder()
+                        .url("${baseUrl.trimEnd('/')}/api/telemetry/stats")
+                        .get()
+                        .header("x-owner-pin", cleanPin)
+                        .header("Accept", "application/json")
+                        .header("User-Agent", "PompNet-Mohammad-Android/4.0.0")
+                        .build()
+                    httpClient.newCall(req).execute().use { resp ->
+                        if (resp.code == 401 || resp.code == 403) {
+                            lastErr = "رمز عبور مالک در سرور تایید نشد"
+                            return@use
+                        }
+                        if (!resp.isSuccessful) {
+                            lastErr = "سرور آمار HTTP ${resp.code}"
+                            return@use
+                        }
+                        val body = resp.body?.string().orEmpty()
+                        val obj = JSONObject(body)
+                        val arr = obj.optJSONArray("devices") ?: JSONArray()
+                        fetchedDevices = parseRegisteredDevices(arr.toString())
+                        lastErr = null
+                    }
+                    if (fetchedDevices != null) break
+                } catch (e: Exception) {
+                    lastErr = e.localizedMessage ?: "عدم دسترسی به سرور آمار زنده"
+                }
+            }
+
+            synchronized(lock) {
+                val p = prefs(context)
+                val editor = p.edit()
+                if (fetchedDevices != null) {
+                    val jsonArr = JSONArray().apply {
+                        fetchedDevices!!.forEach { dev ->
+                            put(JSONObject().apply {
+                                put("deviceId", dev.deviceId)
+                                put("deviceModel", dev.deviceModel)
+                                put("androidVersion", dev.androidVersion)
+                                put("telegramHandle", dev.telegramHandle)
+                                put("isOnline", dev.isOnline)
+                                put("activeConfigName", dev.activeConfigName)
+                                put("countryIso", dev.countryIso)
+                                put("countryNameFa", dev.countryNameFa)
+                                put("countryFlag", dev.countryFlag)
+                                put("city", dev.city)
+                                put("isp", dev.isp)
+                                put("exitIp", dev.exitIp)
+                                put("uploadBytes", dev.uploadBytes)
+                                put("downloadBytes", dev.downloadBytes)
+                                put("totalBytes", dev.totalBytes)
+                                put("firstInstalledMs", dev.firstInstalledMs)
+                                put("lastActiveMs", dev.lastActiveMs)
+                                put("sessionDurationSecs", dev.sessionDurationSecs)
+                            })
+                        }
+                    }.toString()
+                    editor.putString("registered_devices_json", jsonArr)
+                    editor.putLong("server_telemetry_last_sync_ms", System.currentTimeMillis())
+                    editor.remove("server_telemetry_error")
+                } else if (!lastErr.isNullOrBlank()) {
+                    editor.putString("server_telemetry_error", lastErr)
+                }
+                editor.apply()
+                loadState(context)
+            }
+        }
 
     suspend fun fetchRealGitHubTelemetry(context: Context): OwnerTelemetryState = withContext(Dispatchers.IO) {
         val current = loadState(context)
@@ -286,7 +477,7 @@ object OwnerTelemetryManager {
             val repoReq = Request.Builder()
                 .url(GITHUB_REPO_API)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "PompNet-Android/4.0.0")
+                .header("User-Agent", "PompNet-Mohammad-Android/4.0.0")
                 .build()
 
             var stars = current.github.stars
@@ -309,7 +500,7 @@ object OwnerTelemetryManager {
             val relReq = Request.Builder()
                 .url(GITHUB_RELEASES_API)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "PompNet-Android/4.0.0")
+                .header("User-Agent", "PompNet-Mohammad-Android/4.0.0")
                 .build()
 
             var totalDownloads = 0L
@@ -417,12 +608,12 @@ object OwnerTelemetryManager {
                 countryIso = obj.optString("countryIso", "IR"),
                 countryNameFa = obj.optString("countryNameFa", "ایران"),
                 countryFlag = obj.optString("countryFlag", "🇮🇷"),
-                city = obj.optString("city", "تهران"),
-                isp = obj.optString("isp", "MCI"),
+                city = obj.optString("city", ""),
+                isp = obj.optString("isp", ""),
                 exitIp = obj.optString("exitIp", ""),
                 uploadBytes = obj.optLong("uploadBytes", 0L),
                 downloadBytes = obj.optLong("downloadBytes", 0L),
-                totalBytes = obj.optLong("totalBytes", 0L),
+                totalBytes = obj.optLong("totalBytes", obj.optLong("uploadBytes", 0L) + obj.optLong("downloadBytes", 0L)),
                 firstInstalledMs = obj.optLong("firstInstalledMs", 0L),
                 lastActiveMs = obj.optLong("lastActiveMs", 0L),
                 sessionDurationSecs = obj.optLong("sessionDurationSecs", 0L)

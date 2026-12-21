@@ -711,7 +711,7 @@ fun ConfigsScreen(
                                             android.util.Base64.NO_WRAP
                                         )
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("MoeinVenom & Pompnet Base64 Backup", b64))
+                                        clipboard.setPrimaryClip(ClipData.newPlainText("PompNet Mohammad Base64 Backup", b64))
                                         Toast.makeText(
                                             context,
                                             "پشتیبان Base64 (${exportable.size} کانفیگ) کپی شد ✓",
@@ -1973,23 +1973,7 @@ fun ServerCardItem(
                 }
             }
 
-            if (protectedSpec?.index == 4 || server.name.contains("تانل ۱", true)) {
-                Box(
-                    modifier = Modifier
-                        .padding(bottom = 5.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF311056).copy(alpha = 0.85f))
-                        .border(0.8.dp, palette.cyberGlow.copy(alpha = 0.75f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "📌 پین‌شده اول لیست • سرور اختصاصی تانل ۱ MoeinVenom",
-                        color = palette.cyberGlow,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            } else if (protectedSpec?.index == 5 || server.name.contains("پمپ نت محمد")) {
+            if (protectedSpec?.index == 5 || server.name.contains("پمپ نت محمد")) {
                 Box(
                     modifier = Modifier
                         .padding(bottom = 5.dp)
@@ -1999,7 +1983,7 @@ fun ServerCardItem(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "📌 پین‌شده دوم لیست • پمپ نت محمد (قفل و خودکار)",
+                        text = "📌 پین‌شده اول لیست • پمپ نت محمد (قفل و خودکار)",
                         color = palette.violetAccent,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black

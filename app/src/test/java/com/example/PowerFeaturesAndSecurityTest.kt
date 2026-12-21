@@ -299,7 +299,7 @@ class PowerFeaturesAndSecurityTest {
         }
 
         composeTestRule.onNodeWithTag("pomp_splash_screen").assertIsDisplayed()
-        composeTestRule.onNodeWithText("MoeinVenom & Pompnet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("PompNet Mohammad").assertIsDisplayed()
         composeTestRule.onNodeWithText("PM").assertIsDisplayed()
         runCatching { composeTestRule.onNodeWithText("معرفی خالق برنامه : آقا محمد").performScrollTo() }
         composeTestRule.onNodeWithText("معرفی خالق برنامه : آقا محمد").assertIsDisplayed()
@@ -333,7 +333,6 @@ class PowerFeaturesAndSecurityTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("top_moeinvenom_signature_strip").assertIsDisplayed()
         composeTestRule.onNodeWithTag("top_animated_signature_banner").assertIsDisplayed()
         composeTestRule.onNodeWithText("کدنویسی شده توسط تیم پمپ‌نت").assertIsDisplayed()
         composeTestRule.onNodeWithText("برنامه‌نویسی شده توسط آقا محمد • واقعی و بدون لگ").assertIsDisplayed()

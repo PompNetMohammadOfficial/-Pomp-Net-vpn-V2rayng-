@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.NetworkPing
 import androidx.compose.material.icons.filled.Person
@@ -176,6 +177,7 @@ fun MainScreen(
     connectButtonScale: Float = 1.0f,
     isSelectedServerProtected: Boolean = false,
     selectedServerProtectedSpec: ExclusiveSubscriptions.SubSpec? = null,
+    hasAppUpdateAvailable: Boolean = false,
     onSelectColorTheme: (AppColorTheme) -> Unit = {},
     onRunQualityTest: () -> Unit = {},
     onTestSelectedPing: () -> Unit = {},
@@ -299,18 +301,14 @@ fun MainScreen(
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 0A. Subtle Top Animated Brand Signature Ribbon (Team PompNet • Agha Mohammad • MoeinVenom)
-            TopFineSignatureStrip(isEn = isEn)
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // 0 + 1. UNIFIED FULL-DRAGON HERO STAGE + CROWNED CRYSTAL POWER ORB
+            // 0 + 1. UNIFIED FULL-DRAGON HERO STAGE + CROWNED CRYSTAL POWER ORB (clean top, no banner popup)
             TopHeroCrestStage(
                 isEn = isEn,
                 isConnected = isConnected,
                 isConnecting = isConnecting,
                 pingMs = displayedPing,
                 activeProtocol = selectedServer?.protocol,
+                hasAppUpdateAvailable = hasAppUpdateAvailable,
                 onOpenThemePicker = onOpenThemePicker,
                 onNavigateToSettings = onNavigateToSettings,
                 onOpenHubModal = { isCreatorHubOpen = true },
@@ -1175,6 +1173,7 @@ private fun TopHeroCrestStage(
     isConnecting: Boolean,
     pingMs: Long,
     activeProtocol: String?,
+    hasAppUpdateAvailable: Boolean = false,
     onOpenThemePicker: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onOpenHubModal: () -> Unit,
@@ -1215,7 +1214,7 @@ private fun TopHeroCrestStage(
         // Clean Cosmic Purple & Neon Blue Crystal Dragon Artwork (zero baked-in UI / fake status bar)
         Image(
             painter = painterResource(id = R.drawable.img_pomp_purple_backdrop),
-            contentDescription = "MoeinVenom & Pompnet Crystal Dragon Crest",
+            contentDescription = "PompNet Mohammad Crystal Dragon Crest",
             contentScale = ContentScale.Crop,
             alignment = Alignment.Center,
             modifier = Modifier
@@ -1326,10 +1325,10 @@ private fun TopHeroCrestStage(
                         )
                         Text(
                             text = when {
-                                isConnected && pingMs > 0L -> if (isEn) "MOEINVENOM & POMPNET • ${activeProtocol ?: "TUN"} • ${pingMs}ms" else "هسته پمپ‌نت • ${activeProtocol ?: "TUN"} • ${pingMs}ms"
-                                isConnected -> if (isEn) "MOEINVENOM & POMPNET • ${activeProtocol ?: "LIVE"}" else "هسته پمپ‌نت • متصل (${activeProtocol ?: "LIVE"})"
-                                isConnecting -> if (isEn) "MOEINVENOM & POMPNET v${com.example.BuildConfig.VERSION_NAME} • …" else "MoeinVenom & Pompnet • در حال اتصال…"
-                                else -> if (isEn) "MOEINVENOM & POMPNET v${com.example.BuildConfig.VERSION_NAME}" else "MoeinVenom & Pompnet • v${com.example.BuildConfig.VERSION_NAME}"
+                                isConnected && pingMs > 0L -> if (isEn) "POMPNET MOHAMMAD • ${activeProtocol ?: "TUN"} • ${pingMs}ms" else "پمپ نت محمد • ${activeProtocol ?: "TUN"} • ${pingMs}ms"
+                                isConnected -> if (isEn) "POMPNET MOHAMMAD • ${activeProtocol ?: "LIVE"}" else "پمپ نت محمد • متصل (${activeProtocol ?: "LIVE"})"
+                                isConnecting -> if (isEn) "POMPNET MOHAMMAD v${com.example.BuildConfig.VERSION_NAME} • …" else "PompNet Mohammad • در حال اتصال…"
+                                else -> if (isEn) "POMPNET MOHAMMAD v${com.example.BuildConfig.VERSION_NAME}" else "PompNet Mohammad • v${com.example.BuildConfig.VERSION_NAME}"
                             },
                             color = palette.textPrimary,
                             fontSize = 8.0.sp,
@@ -1338,10 +1337,10 @@ private fun TopHeroCrestStage(
                         )
                     }
 
-                    // Top-Right Compact Pro Hub Micro-Button + Liquid Glass Settings Icon
+                    // Top-Right Compact Pro Hub Micro-Button + Download/Info Button + Liquid Glass Settings Icon
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         TopCommunitySupportStrip(
                             isEn = isEn,
@@ -1350,7 +1349,29 @@ private fun TopHeroCrestStage(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(palette.bgCard.copy(alpha = 0.94f))
+                                .border(
+                                    1.3.dp,
+                                    if (hasAppUpdateAvailable) Color(0xFF00F5FF) else palette.primaryAccent.copy(alpha = 0.72f),
+                                    CircleShape
+                                )
+                                .clickable { onOpenAbout() }
+                                .testTag("about_button_dashboard")
+                        ) {
+                            com.example.ui.components.CoolUpdateBadgeIcon(
+                                icon = Icons.Default.Info,
+                                contentDescription = "سایت‌های دانلود و بروزرسانی",
+                                hasUpdate = hasAppUpdateAvailable,
+                                tint = palette.primaryGlow,
+                                iconSize = 18.dp
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .background(palette.bgCard.copy(alpha = 0.94f))
                                 .border(1.3.dp, palette.secondaryAccent.copy(alpha = 0.85f), CircleShape)
@@ -1389,10 +1410,30 @@ private fun TopHeroCrestStage(
                         .padding(end = 9.dp, bottom = 14.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(palette.bgCard.copy(alpha = 0.92f))
-                        .border(1.4.dp, palette.violetAccent.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                        .border(
+                            1.4.dp,
+                            if (hasAppUpdateAvailable) Color(0xFF00F5FF) else palette.violetAccent.copy(alpha = 0.85f),
+                            RoundedCornerShape(14.dp)
+                        )
                         .clickable { onOpenAbout() }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
+                    if (hasAppUpdateAvailable) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFF00F5FF).copy(alpha = 0.22f))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = "⚡ آپدیت!",
+                                color = Color(0xFF67E8F9),
+                                fontSize = 7.5.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
                     Icon(
                         imageVector = Icons.Default.WorkspacePremium,
                         contentDescription = null,
@@ -1680,7 +1721,7 @@ private fun TopAnimatedSignatureGlassBanner(isEn: Boolean) {
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "MoeinVenom",
+                                text = "PompNet",
                                 color = Color(0xFFF5F3FF),
                                 fontFamily = PompFonts.displayCyber,
                                 fontSize = 8.2.sp,
@@ -1729,15 +1770,15 @@ private fun TopAnimatedSignatureGlassBanner(isEn: Boolean) {
                     ) {
                         Text(
                             text = if (isEn) {
-                                "💎 Special Thanks & Appreciation to MoeinVenom • Dedicated In-App Servers Owned by MoeinVenom 👑"
+                                "💎 PompNet Mohammad • Dedicated High-Speed Xray v26 Core 👑"
                             } else {
-                                "💎 با تقدیر و تشکر ویژه از MoeinVenom • سرورهای اختصاصی که در اپلیکیشن هست متعلق به معین ونوم است 👑"
+                                "💎 پمپ نت محمد • سرورها و اشتراک اختصاصی قفل‌شده و خودکار 👑"
                             },
                             color = Color(0xFFFDE68A),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             lineHeight = 12.5.sp,
-                            modifier = Modifier.testTag("moeinvenom_servers_credit_text")
+                            modifier = Modifier.testTag("pompnet_official_credit_text")
                         )
                     }
                 }
@@ -1813,7 +1854,7 @@ private fun TopFineSignatureStrip(isEn: Boolean) {
                     )
                 )
             )
-            .testTag("top_moeinvenom_signature_strip")
+            .testTag("top_pompnet_signature_strip")
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
@@ -1883,7 +1924,7 @@ private fun TopFineSignatureStrip(isEn: Boolean) {
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "MoeinVenom",
+                        text = "PompNet Mohammad",
                         color = Color.White,
                         fontFamily = PompFonts.displayCyber,
                         fontSize = 8.6.sp,
@@ -1905,7 +1946,7 @@ private fun TopFineSignatureStrip(isEn: Boolean) {
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = if (isEn) {
-                    "Coded by PompNet Team • Programmed by Agha Mohammad • MoeinVenom v${com.example.BuildConfig.VERSION_NAME}"
+                    "Coded by PompNet Team • Programmed by Agha Mohammad • v${com.example.BuildConfig.VERSION_NAME}"
                 } else {
                     "کدنویسی شده توسط تیم پمپ‌نت • برنامه‌نویسی شده توسط آقا محمد"
                 },
@@ -1919,9 +1960,9 @@ private fun TopFineSignatureStrip(isEn: Boolean) {
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = if (isEn) {
-                    "💎 Special Thanks to MoeinVenom • Dedicated In-App Servers Owned by MoeinVenom"
+                    "💎 Official PompNet Mohammad Client • Fast & Secure"
                 } else {
-                    "💎 با تشکر از MoeinVenom • سرورهای اختصاصی این اپ متعلق به معین ونوم است"
+                    "💎 نسخه رسمی پمپ نت محمد • سریع، امن و بدون لگ"
                 },
                 color = Color(0xFFFDE68A),
                 fontSize = 8.2.sp,

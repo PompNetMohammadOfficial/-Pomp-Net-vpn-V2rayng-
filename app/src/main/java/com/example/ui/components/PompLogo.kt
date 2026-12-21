@@ -29,8 +29,8 @@ import com.example.R
 import com.example.ui.theme.PompColors
 
 /**
- * Exclusive Brand Emblem for POMP NET MOHAMMAD featuring the custom-generated
- * holographic purple-blue prism crown logo framed inside a rotating matte neon bezel.
+ * Exclusive Brand Emblem for PompNet Mohammad featuring the official high-clarity
+ * violet-obsidian crowned guardian logo framed inside a sleek rotating neon bezel.
  */
 @Composable
 fun PompLogo(
@@ -101,22 +101,23 @@ fun PompLogo(
                             palette.violetAccent
                         )
                     ),
-                    shape = RoundedCornerShape(size * 0.30f)
+                    shape = RoundedCornerShape(size * 0.24f)
                 )
         )
 
         Image(
             painter = painterResource(id = R.drawable.img_pomp_app_logo),
-            contentDescription = "POMP NET MOHAMMAD & MoeinVenom Emblem",
+            contentDescription = "PompNet Mohammad Official Logo",
             modifier = Modifier
-                .size(size * 0.90f)
-                .clip(RoundedCornerShape(size * 0.27f))
+                .size(size * 0.92f)
+                .clip(RoundedCornerShape(size * 0.22f))
+                .background(Color(0xFF010008))
                 .border(
                     width = 1.25.dp,
                     brush = Brush.linearGradient(listOf(palette.secondaryAccent, palette.primaryAccent)),
-                    shape = RoundedCornerShape(size * 0.27f)
+                    shape = RoundedCornerShape(size * 0.22f)
                 ),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
     }
 }

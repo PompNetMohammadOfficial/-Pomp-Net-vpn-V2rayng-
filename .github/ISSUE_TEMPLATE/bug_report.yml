@@ -1,12 +1,12 @@
 name: 🐛 گزارش باگ (Bug Report)
-description: گزارش مشکل در اپلیکیشن اندروید یا پنل وب MoeinVenom & Pompnet
+description: گزارش مشکل در اپلیکیشن اندروید یا پنل وب PompNet Mohammad
 title: "[Bug]: "
 labels: [ "bug" ]
 body:
   - type: markdown
     attributes:
       value: |
-        ممنون که به بهبود **MoeinVenom & Pompnet** کمک می‌کنید. لطفاً اطلاعات زیر را دقیق تکمیل کنید تا سریع‌تر بررسی شود.
+        ممنون که به بهبود **PompNet Mohammad** کمک می‌کنید. لطفاً اطلاعات زیر را دقیق تکمیل کنید تا سریع‌تر بررسی شود.
   - type: dropdown
     id: component
     attributes:

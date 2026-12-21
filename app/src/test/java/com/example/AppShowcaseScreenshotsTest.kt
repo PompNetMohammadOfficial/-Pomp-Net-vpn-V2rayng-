@@ -82,19 +82,6 @@ class AppShowcaseScreenshotsTest {
 
     private val sampleServers = listOf(
         ServerConfig(
-            id = 10L,
-            name = "🇩🇪 سرور اختصاصی تانل ۱ MoeinVenom",
-            protocol = "VLESS",
-            server = "tunnel1.moeinvenom.private",
-            port = 443,
-            transport = "tcp",
-            tlsSettings = "reality",
-            flow = "xtls-rprx-vision",
-            subscriptionId = 4L,
-            lastLatency = 88L,
-            isSelected = true
-        ),
-        ServerConfig(
             id = 11L,
             name = "🇩🇪 آلمان • پمپ نت محمد اختصاصی VIP",
             protocol = "VLESS",
@@ -104,7 +91,8 @@ class AppShowcaseScreenshotsTest {
             tlsSettings = "reality",
             flow = "xtls-rprx-vision",
             subscriptionId = 5L,
-            lastLatency = 91L
+            lastLatency = 88L,
+            isSelected = true
         ),
         ServerConfig(
             id = 1L,
@@ -177,14 +165,6 @@ class AppShowcaseScreenshotsTest {
 
     private val sampleSubscriptions = listOf(
         Subscription(
-            id = 4L,
-            name = "سرور اختصاصی تانل ۱ MoeinVenom",
-            url = "https://www.speedur.org:2096/sub/djMsMTg3NjM1NiwxNzk3MDExNjYx.6ZG7t_vnO-y8uQgu9Jx9dBwTYFD69W9A8RfNV4pYZwo",
-            lastUpdate = 1765350000000L,
-            autoUpdate = true,
-            serverCount = 18
-        ),
-        Subscription(
             id = 5L,
             name = "پمپ نت محمد",
             url = "https://mohammadpompnetpanel.paroond.ir:9443/sub/djMsNTAsMTc5NzA3Mjc0MA.Bwx50rM2AbOCagaXVf3-LGnK6bEjyxodMZquS7d4t9g",
@@ -219,12 +199,6 @@ class AppShowcaseScreenshotsTest {
     )
 
     private val sampleUsageMap = mapOf(
-        4L to SubscriptionUsageInfo(
-            uploadBytes = 2_400_000_000L,
-            downloadBytes = 24_600_000_000L,
-            totalBytes = 200_000_000_000L,
-            expireEpochSeconds = 1800000000L
-        ),
         5L to SubscriptionUsageInfo(
             uploadBytes = 1_800_000_000L,
             downloadBytes = 18_400_000_000L,
@@ -354,7 +328,7 @@ class AppShowcaseScreenshotsTest {
                                             Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                                             Column {
                                                 Text(
-                                                    text = "MoeinVenom & Pompnet",
+                                                    text = "PompNet Mohammad",
                                                     color = palette.textPrimary,
                                                     fontFamily = PompFonts.displayCyber,
                                                     fontSize = 10.sp,
@@ -565,9 +539,9 @@ class AppShowcaseScreenshotsTest {
                         deviceId = "POMP-884A",
                         deviceModel = "Samsung Galaxy S24 Ultra",
                         androidVersion = "Android 15",
-                        telegramHandle = "@moeinvenom",
+                        telegramHandle = "@NovaTunneli",
                         isOnline = true,
-                        activeConfigName = "سرور اختصاصی تانل ۱ MoeinVenom",
+                        activeConfigName = "پمپ نت محمد • سرور ۱",
                         countryIso = "DE",
                         countryNameFa = "آلمان",
                         countryFlag = "🇩🇪",
@@ -619,9 +593,72 @@ class AppShowcaseScreenshotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("owner_pin_input").performTextInput("787439")
+        composeTestRule.onNodeWithTag("owner_pin_input").performTextInput("9990")
         composeTestRule.onNodeWithTag("owner_unlock_button").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/showcase_owner_stats.png")
+    }
+
+    @Test
+    fun capture_download_sites() {
+        val sampleRelease = com.example.core.V2rayNgReleaseInfo(
+            versionTag = "v4.0.23",
+            versionName = "PompNet Mohammad v4.0.23",
+            publishedAt = "2026-12-12T10:00:00Z",
+            releasePageUrl = com.example.core.OfficialDownloadSites.GITHUB_RELEASES_LATEST_URL,
+            changelog = "Updated",
+            isPrerelease = false,
+            preferredApk = com.example.core.ReleaseApkAsset(
+                name = "Mohammad-V2RayNG-All-Android.apk",
+                abi = "all-android",
+                downloadUrl = com.example.core.OfficialDownloadSites.GITHUB_APK_ALL_ANDROID,
+                sizeBytes = 91_260_388L,
+                sha256Digest = "sha256:2f4d1abd5a328db694f5574f7b99be739fc7b802511d719b2a09f27f283f1333",
+                signatureUrl = null,
+                isFdroid = false
+            ),
+            availableApks = listOf(
+                com.example.core.ReleaseApkAsset(
+                    name = "Mohammad-V2RayNG-All-Android.apk",
+                    abi = "all-android",
+                    downloadUrl = com.example.core.OfficialDownloadSites.GITHUB_APK_ALL_ANDROID,
+                    sizeBytes = 91_260_388L,
+                    sha256Digest = null,
+                    signatureUrl = null,
+                    isFdroid = false
+                ),
+                com.example.core.ReleaseApkAsset(
+                    name = "Mohammad-V2RayNG-arm64.apk",
+                    abi = "arm64-v8a",
+                    downloadUrl = com.example.core.OfficialDownloadSites.GITHUB_APK_ARM64,
+                    sizeBytes = 48_603_434L,
+                    sha256Digest = null,
+                    signatureUrl = null,
+                    isFdroid = false
+                )
+            )
+        )
+        composeTestRule.setContent {
+            ShowcaseShell(tab = NavTab.PROTOCOLS) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                ) {
+                    com.example.ui.components.InAppUpdateBannerCard(
+                        appReleaseCheckState = com.example.ui.ReleaseCheckState.Loaded(sampleRelease),
+                        appBinaryDownloadState = com.example.ui.BinaryDownloadState.Idle,
+                        hasAppUpdateAvailable = true,
+                        onCheckLatestAppUpdate = {},
+                        onInstallAppUpdate = { _, _ -> },
+                        onMarkUpdateCompleted = {}
+                    )
+                    com.example.ui.components.AllDownloadSitesSection()
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/showcase_download_sites.png")
     }
 }

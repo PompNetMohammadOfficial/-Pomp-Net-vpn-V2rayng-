@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,41 +33,60 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.core.ReleaseApkAsset
+import com.example.ui.BinaryDownloadState
+import com.example.ui.ReleaseCheckState
+import com.example.ui.components.AllDownloadSitesSection
 import com.example.ui.components.GlassCard
+import com.example.ui.components.InAppUpdateBannerCard
 import com.example.ui.components.PompLogo
 import com.example.ui.components.TelegramIcon
 import com.example.ui.theme.PompColors
 import com.example.ui.utils.TelegramUtils
 
 @Composable
-fun AboutDialog(onDismiss: () -> Unit) {
+fun AboutDialog(
+    appReleaseCheckState: ReleaseCheckState = ReleaseCheckState.Idle,
+    appBinaryDownloadState: BinaryDownloadState = BinaryDownloadState.Idle,
+    hasAppUpdateAvailable: Boolean = false,
+    onCheckLatestAppUpdate: (Boolean) -> Unit = {},
+    onInstallAppUpdate: (ReleaseApkAsset, String?) -> Unit = { _, _ -> },
+    onMarkUpdateCompleted: (String) -> Unit = {},
+    onOpenFullUpdater: (() -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current
     val palette = PompColors.current
-    val siteUrl = "https://ais-dev-y5tbattlzmc5t4jeo5b5l7-591879487657.europe-west1.run.app"
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         GlassCard(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+                .fillMaxWidth(0.94f)
+                .widthIn(max = 540.dp)
+                .heightIn(max = 760.dp)
+                .padding(8.dp),
             frostAlpha = 0.88f
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PompLogo(
-                    size = 76.dp,
+                    size = 70.dp,
                     isGlowing = true
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "MoeinVenom & Pompnet",
+                    text = "PompNet Mohammad",
                     color = palette.textPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
@@ -98,7 +119,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "🚀 ساخت و توسعه توسط تیم پمپ‌نت (آقا محمد) • با سپاس ویژه از معین ونوم (سرورهای اختصاصی اپ متعلق به MoeinVenom است 💎)",
+                        text = "🚀 ساخت و توسعه اختصاصی تیم پمپ نت محمد (آقا محمد • @NovaTunneli) 💎",
                         color = palette.textPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -115,7 +136,25 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 1. Live In-App Self-Updater ("آپدیت کن داخل اپ")
+                InAppUpdateBannerCard(
+                    appReleaseCheckState = appReleaseCheckState,
+                    appBinaryDownloadState = appBinaryDownloadState,
+                    hasAppUpdateAvailable = hasAppUpdateAvailable,
+                    onCheckLatestAppUpdate = onCheckLatestAppUpdate,
+                    onInstallAppUpdate = onInstallAppUpdate,
+                    onMarkUpdateCompleted = onMarkUpdateCompleted,
+                    onOpenFullUpdater = onOpenFullUpdater
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // 2. ALL Real Download Sites (GitHub APK, GitHub Pages, Live Portals, GoFile Mirrors)
+                AllDownloadSitesSection()
+
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = palette.borderSubtle)
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -185,15 +224,6 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
 
                     OutlinedButton(
-                        onClick = { TelegramUtils.openChat(context, "moeinvenom") },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("👑 آیدی معین ونوم (@moeinvenom)", fontSize = 11.sp, color = Color(0xFF34D399), fontWeight = FontWeight.Bold)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedButton(
                         onClick = {
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/pompnett"))
@@ -234,35 +264,14 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Button(
-                    onClick = {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(siteUrl))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {}
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        "🌐 ورود به سایت رسمی و دانلود نسخه جدید APK",
-                        fontSize = 12.sp,
-                        color = palette.onPrimaryAccent,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedButton(
                     onClick = { com.example.ui.components.sharePompNetApp(context) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("📤 اشتراک‌گذاری برنامه با دوستان", fontSize = 12.sp, color = palette.primaryAccent, fontWeight = FontWeight.Bold)
+                    Text("📤 اشتراک‌گذاری برنامه و لینک سایت‌ها با دوستان", fontSize = 11.5.sp, color = palette.primaryAccent, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

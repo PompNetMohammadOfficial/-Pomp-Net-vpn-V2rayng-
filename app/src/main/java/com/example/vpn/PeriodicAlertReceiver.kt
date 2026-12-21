@@ -36,7 +36,7 @@ class PeriodicAlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_PERIODIC_SMART_ALERT) return
         val prefs = PeriodicNotificationScheduler.prefs(context)
-        if (!prefs.getBoolean(PeriodicNotificationScheduler.KEY_ENABLED, true)) return
+        if (!prefs.getBoolean(PeriodicNotificationScheduler.KEY_ENABLED, false)) return
 
         // Chain the next wake-up alarm right away so Android 12–16 keeps delivering every few minutes
         PeriodicNotificationScheduler.scheduleNextAlarm(context)
@@ -76,7 +76,7 @@ object PeriodicNotificationScheduler {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun isEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ENABLED, true)
+        prefs(context).getBoolean(KEY_ENABLED, false)
 
     fun getIntervalHours(context: Context): Int =
         prefs(context).getInt(KEY_INTERVAL_HOURS, 3).coerceIn(1, 24)
@@ -100,6 +100,14 @@ object PeriodicNotificationScheduler {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+    }
+
+    fun cancelAll(context: Context) {
+        val appCtx = context.applicationContext
+        val alarmManager = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        alarmManager?.cancel(buildAlarmPendingIntent(appCtx))
+        val notifManager = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        notifManager?.cancel(PERIODIC_NOTIFICATION_ID)
     }
 
     fun syncAlarmSchedule(context: Context) {
@@ -135,15 +143,9 @@ object PeriodicNotificationScheduler {
     }
 
     suspend fun maybePostOnAppEntryIfDue(context: Context): Boolean {
-        val appCtx = context.applicationContext
-        if (!isEnabled(appCtx)) return false
-        val p = prefs(appCtx)
-        val lastPosted = p.getLong(KEY_LAST_POSTED_MS, 0L)
-        val now = System.currentTimeMillis()
-        if (lastPosted > 0L && (now - lastPosted) < PERIODIC_INTERVAL_MS) {
-            return false
-        }
-        return postCuratedNotificationNow(appCtx, isTest = false)
+        // Disabled: user requested zero screen announcement/popup notifications on entry
+        cancelAll(context)
+        return false
     }
 
     fun ensureChannel(context: Context) {
@@ -151,12 +153,12 @@ object PeriodicNotificationScheduler {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val ch = NotificationChannel(
                 PERIODIC_CHANNEL_ID,
-                "پیام‌ها و اعلان‌های اختصاصی پمپ‌نت و معین ونوم",
-                NotificationManager.IMPORTANCE_HIGH
+                "اعلان‌های اختیاری PompNet Mohammad",
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "ارسال پیام‌های ویژه هر چند دقیقه درباره مجموعه معین ونوم، آقا محمد و وضعیت زنده سرورها"
-                enableVibration(true)
-                setShowBadge(true)
+                description = "ارسال یادآورهای اختیاری وضعیت سرورها و پینگ در صورت فعال‌سازی توسط کاربر"
+                enableVibration(false)
+                setShowBadge(false)
             }
             manager.createNotificationChannel(ch)
         }
@@ -327,48 +329,48 @@ object PeriodicNotificationScheduler {
         val serverSummary = if (totalCount > 0) {
             "در حال حاضر $healthyCount سرور سالم از $totalCount کانفیگ آماده است."
         } else {
-            "موتور دریافت خودکار کانفیگ و سرورهای تانل ۱ آماده سرویس‌دهی هستند."
+            "موتور دریافت خودکار کانفیگ و اشتراک پمپ نت محمد آماده سرویس‌دهی هستند."
         }
         return when (Math.floorMod(variant, CURATED_VARIANT_COUNT)) {
             0 -> Triple(
-                "${prefix}MoeinVenom & Pompnet • تانل اختصاصی فعال",
-                if (bestName != null) "💎 برترین نود: $bestFlag $bestName ($bestPingText) • زیرساخت معین ونوم و آقا محمد" else serverSummary,
-                "$serverSummary\n✨ با افتخار تقدیم به کاربران مجموعه قدرتمند معین ونوم (@moeinvenom) و تیم مهندسی پمپ‌نت آقا محمد (@NovaTunneli).\nمسیر پیشنهادی الان: $bestFlag ${bestName ?: "تانل ۱ اختصاصی MoeinVenom"} با تاخیر $bestPingText ⚡"
+                "${prefix}PompNet Mohammad • اتصال هوشمند فعال",
+                if (bestName != null) "💎 برترین نود: $bestFlag $bestName ($bestPingText) • پمپ نت محمد" else serverSummary,
+                "$serverSummary\n✨ اپلیکیشن اختصاصی PompNet Mohammad (@NovaTunneli).\nمسیر پیشنهادی الان: $bestFlag ${bestName ?: "پمپ نت محمد"} با تاخیر $bestPingText ⚡"
             )
             1 -> Triple(
-                "${prefix}سرورهای اختصاصی و پرقدرت مجموعه معین ونوم (MoeinVenom) 💎",
-                "تانل ۱ اختصاصی با پایداری شبانه‌روزی بدون افت سرعت در اوج مصرف آماده است",
-                "🌟 اگر به دنبال اینترنت بدون قطعی هستید، سرورهای تانل ۱ مجموعه بزرگ معین ونوم (@moeinvenom) با پهنای‌باند نامحدود و عبور از سخت‌ترین محدودیت‌ها در صدر لیست کانفیگ‌های شما پین شده‌اند.\n$serverSummary\nگپ پشتیبانی و تعامل مستقیم: @moeinvenomgp"
+                "${prefix}سرورهای اختصاصی پمپ نت محمد 💎",
+                "اشتراک اختصاصی پمپ نت محمد با پایداری بالا در صدر لیست سرورها پین شده است",
+                "🌟 اشتراک اختصاصی پمپ نت محمد به‌صورت خودکار به‌روزرسانی می‌شود تا سریع‌ترین مسیر را در اختیار داشته باشید.\n$serverSummary\nپشتیبانی رسمی: @NovaTunneli"
             )
             2 -> Triple(
                 "${prefix}کدنویسی و مهندسی اختصاصی آقا محمد و تیم پمپ‌نت 🚀",
-                "هسته بومی Xray-core v26 بدون باگ و لگ با طراحی شیشه‌ای Liquid Glass",
-                "👑 اپلیکیشن MoeinVenom & Pompnet با وسواس فنی و عشق توسط آقا محمد (@NovaTunneli) و تیم پمپ‌نت (@pompnet) ساخته شده است تا سریع‌ترین و امن‌ترین تجربه ضدفیلتر اندروید را داشته باشید.\nمجهز به ۱۱۸ تم رنگی، قفل بیومتریک، و تست پینگ خودکار در لحظه ورود!"
+                "هسته بومی Xray-core v26 بدون باگ و لگ با طراحی شیشه‌ای تیره",
+                "👑 اپلیکیشن PompNet Mohammad با وسواس فنی توسط آقا محمد (@NovaTunneli) و تیم پمپ‌نت (@pompnet) ساخته شده است تا سریع‌ترین و امن‌ترین تجربه ضدفیلتر اندروید را داشته باشید."
             )
             3 -> Triple(
                 "${prefix}پینگ خودکار لحظه‌ای و رادار هوشمند سرورها ⚡",
                 if (bestName != null) "سریع‌ترین گره الآن: $bestFlag $bestName با تاخیر $bestPingText آماده پرواز" else "به محض ورود به اپ، پینگ تمام مسیرها خودکار سنجیده می‌شود",
-                "📡 رادار پینگ خودکار پمپ‌نت به محض ورود شما به برنامه، بهترین و کم‌پینگ‌ترین سرور را شناسایی می‌کند و در نوار بالایی پینگ واقعی درون تونل (DoH 1.1.1.1 & Xray) را نشان می‌دهد.\n$serverSummary"
+                "📡 رادار پینگ خودکار پمپ‌نت بهترین و کم‌پینگ‌ترین سرور را شناسایی می‌کند و پینگ واقعی درون تونل (DoH 1.1.1.1 & Xray) را نشان می‌دهد.\n$serverSummary"
             )
             4 -> Triple(
-                "${prefix}اشتراک‌های پین‌شده قفل + کانفیگ رایگان و مهسا v19 🌐",
-                "تانل ۱ MoeinVenom + پمپ نت محمد + ۳ اشتراک اختصاصی همیشه تازه",
-                "🔒 علاوه بر سرورهای تانل ۱ اختصاصی معین ونوم، پمپ نت محمد و اشتراک‌های قفل پمپ‌نت، بخش‌های FREE CONFIGS و مهسا v19 به‌صورت مداوم کانفیگ‌های رایگان سالم و آی‌پی تمیز کلودفلر را برای شما استخراج و پینگ می‌گیرند.\n$serverSummary"
+                "${prefix}اشتراک‌های پین‌شده قفل + کانفیگ رایگان 🌐",
+                "پمپ نت محمد + ۳ اشتراک اختصاصی همیشه تازه",
+                "🔒 علاوه بر اشتراک پمپ نت محمد و پکیج‌های محافظت‌شده پمپ‌نت، بخش‌های FREE CONFIGS و منابع خودکار به‌صورت مداوم کانفیگ‌های رایگان سالم را استخراج و پینگ می‌گیرند.\n$serverSummary"
             )
             5 -> Triple(
                 "${prefix}سپر ضدفیلترینگ نسل جدید Xray v26 & Anti-DPI 🛡️",
                 "پشتیبانی کامل از VLESS Reality، Hysteria2، WARP-in-WARP و Fragment",
-                "🛡️ ترکیب بی‌نظیر مهندسی آقا محمد و سرورهای ویژه MoeinVenom؛ از پروتکل‌های Reality و خردکننده پکت Fragment برای شکستن شدیدترین اختلالات همراه اول، ایرانسل و مخابرات بهره‌مند شوید.\n$serverSummary"
+                "🛡️ از پروتکل‌های Reality و خردکننده پکت Fragment برای عبور پایدار از شدیدترین اختلالات همراه اول، ایرانسل و مخابرات بهره‌مند شوید.\n$serverSummary"
             )
             6 -> Triple(
                 "${prefix}اشتراک اینترنت بدون فیلتر با کامپیوتر + تفکیک برنامه‌ها 💻",
                 "با Allow LAN اینترنت ویندوز، مک و پلی‌استیشن را هم از همین تونل رد کنید",
-                "📲 نیاز نیست فیلترشکن بانکی‌ها را قطع کنید! با Per-App Proxy همراه‌بانک‌ها مستقیم باز می‌شوند و همزمان با قابلیت Allow LAN می‌توانید اینترنت پاک سرورهای معین ونوم و پمپ‌نت را با لپ‌تاپ و کنسول به اشتراک بگذارید."
+                "📲 با Per-App Proxy همراه‌بانک‌ها مستقیم باز می‌شوند و همزمان با قابلیت Allow LAN می‌توانید اینترنت پاک PompNet Mohammad را با لپ‌تاپ و کنسول به اشتراک بگذارید."
             )
             else -> Triple(
-                "${prefix}اتحاد طلایی آقا محمد (@NovaTunneli) و معین ونوم (@moeinvenom) 👑",
+                "${prefix}تیم رسمی پمپ نت محمد (@pompnet) 👑",
                 "سفارش کانفیگ VIP تک‌کاربره گیمینگ، ترید و استریم با پینگ فوق‌پایین",
-                "💎 همیشه در کنار شما هستیم!\n📢 چنل معین ونوم: @moeinvenom • گپ: @moeinvenomgp\n📢 چنل پمپ‌نت: @pompnet • پشتیبانی آقا محمد: @NovaTunneli\nیادآور هوشمند هر $intervalHours ساعت / چند دقیقه یک‌بار برای بررسی بهترین مسیر به شما اطلاع می‌دهد ⚡"
+                "💎 همیشه در کنار شما هستیم!\n📢 چنل پمپ‌نت: @pompnet • گپ: @pompnett • پشتیبانی آقا محمد: @NovaTunneli\nبازه یادآور اختیاری: هر $intervalHours ساعت ⚡"
             )
         }
     }

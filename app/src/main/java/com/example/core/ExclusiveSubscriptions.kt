@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Locale
 
 /**
- * Built-in protected subscriptions ("اختصاصی اپ ۱/۲/۳ • MoeinVenom & PompNet").
+ * Built-in protected subscriptions ("پمپ نت محمد" pinned #1 + "اختصاصی اپ ۱/۲/۳ • PompNet Mohammad").
  * Prevents exposing raw subscription URLs, remote server domains/IPs, or editing/exporting/deleting nodes.
  */
 object ExclusiveSubscriptions {
@@ -24,20 +24,11 @@ object ExclusiveSubscriptions {
         val url: String
     )
 
-    const val BRAND_SUFFIX = "MoeinVenom & PompNet"
+    const val BRAND_SUFFIX = "PompNet Mohammad"
     const val PROTECTED_URL_DISPLAY = "🔒 اشتراک اختصاصی و رمزنگاری‌شده اپ"
     const val PROTECTED_HOST_DISPLAY = "🔒 اختصاصی و محافظت‌شده"
 
     val SPECS: List<SubSpec> = listOf(
-        SubSpec(
-            index = 4,
-            exclusiveName = "سرور اختصاصی تانل ۱ MoeinVenom",
-            shortTabName = "تانل ۱ • MoeinVenom",
-            linkBadgeFa = "تانل ۱ MoeinVenom",
-            linkRoleFa = "تانل ۱ اختصاصی MoeinVenom • پرسرعت و قفل‌شده",
-            maskedUrlDisplay = "🔒 اشتراک اختصاصی تانل ۱ MoeinVenom (مخفی و محافظت‌شده)",
-            url = "https://www.speedur.org:2096/sub/djMsMTg3NjM1NiwxNzk3MDExNjYx.6ZG7t_vnO-y8uQgu9Jx9dBwTYFD69W9A8RfNV4pYZwo"
-        ),
         SubSpec(
             index = 5,
             exclusiveName = "پمپ نت محمد",
@@ -76,6 +67,26 @@ object ExclusiveSubscriptions {
         )
     )
 
+    fun isLegacyRemovedSubscription(sub: Subscription?): Boolean {
+        if (sub == null) return false
+        val u = sub.url.lowercase(Locale.ROOT)
+        val n = sub.name.lowercase(Locale.ROOT)
+        return u.contains("speedur.org") ||
+            u.contains("djmsmtg3mzm1ni") ||
+            n.contains("moein") ||
+            n.contains("venom") ||
+            n.contains("معین") ||
+            n.contains("ونوم")
+    }
+
+    fun isLegacyRemovedServerName(name: String?): Boolean {
+        val n = name?.lowercase(Locale.ROOT) ?: return false
+        return n.contains("moein") ||
+            n.contains("venom") ||
+            n.contains("معین") ||
+            n.contains("ونوم")
+    }
+
     fun toPersianDigits(num: Int): String {
         val raw = num.toString()
         val out = StringBuilder(raw.length)
@@ -101,12 +112,11 @@ object ExclusiveSubscriptions {
 
     fun displaySortPriority(sub: Subscription?): Int {
         return when (findSpecForSubscription(sub)?.index) {
-            4 -> 0
-            5 -> 1
-            1 -> 2
-            2 -> 3
-            3 -> 4
-            else -> 5
+            5 -> 0
+            1 -> 1
+            2 -> 2
+            3 -> 3
+            else -> 4
         }
     }
 
@@ -115,7 +125,6 @@ object ExclusiveSubscriptions {
         SPECS.firstOrNull { it.url.equals(clean, ignoreCase = true) }?.let { return it }
         val lower = clean.lowercase(Locale.ROOT)
         return when {
-            lower.contains("speedur.org") || lower.contains("djmsmtg3mzm1ni") -> SPECS.first { it.index == 4 }
             lower.contains("mohammadpompnetpanel.paroond.ir") || lower.contains("djmsntaxnzk3mdcynzq") -> SPECS.first { it.index == 5 }
             lower.contains("sorcekade.ir") && lower.contains("ahbvoltnet") -> SPECS.first { it.index == 1 }
             lower.contains("mohammadamir.mohammadimohammad9990-7d50.workers.dev") && lower.contains("/sub/fragment") -> SPECS.first { it.index == 3 }
@@ -139,8 +148,6 @@ object ExclusiveSubscriptions {
     fun isProtectedUrl(url: String?): Boolean {
         val clean = url?.trim()?.lowercase(Locale.ROOT) ?: return false
         return findSpecByUrl(url) != null ||
-            clean.contains("speedur.org") ||
-            clean.contains("djmsmtg3mzm1ni") ||
             clean.contains("mohammadpompnetpanel.paroond.ir") ||
             clean.contains("djmsntaxnzk3mdcynzq") ||
             clean.contains("sorcekade.ir") ||
@@ -172,7 +179,6 @@ object ExclusiveSubscriptions {
 
     fun isProtectedDisplayName(name: String, subIndex: Int): Boolean {
         val expectedPrefix = when (subIndex) {
-            4 -> "سرور اختصاصی تانل ۱ MoeinVenom • سرور "
             5 -> "پمپ نت محمد • سرور "
             else -> "اختصاصی اپ ${toPersianDigits(subIndex)} • سرور "
         }
@@ -218,7 +224,6 @@ object ExclusiveSubscriptions {
         return rawServers.mapIndexed { idx, srv ->
             val flag = extractSafeFlagEmoji(srv)
             val safeName = when (subIndex) {
-                4 -> "$flag سرور اختصاصی تانل ۱ MoeinVenom • سرور ${toPersianDigits(idx + 1)}"
                 5 -> "$flag پمپ نت محمد • سرور ${toPersianDigits(idx + 1)}"
                 else -> "$flag اختصاصی اپ $subNumFa • سرور ${toPersianDigits(idx + 1)}"
             }

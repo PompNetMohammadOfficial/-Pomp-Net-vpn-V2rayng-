@@ -751,7 +751,7 @@ open class XrayVpnService : VpnService() {
     private fun establishVirtualTun(server: ServerConfig, settings: VpnRoutingSettings): ParcelFileDescriptor? {
         val effectiveMtu = settings.vpnMtu.coerceIn(1200, 9000)
         val builder = Builder()
-            .setSession("MoeinVenom & Pompnet - ${server.name}")
+            .setSession("PompNet Mohammad - ${server.name}")
             .setMtu(effectiveMtu)
             .addAddress(TUN_IPV4, 30)
             .addRoute("0.0.0.0", 0)
@@ -964,10 +964,7 @@ open class XrayVpnService : VpnService() {
                 }
                 return
             }
-            (application as? PompApplication)?.postVpnAlertNotification(
-                "POMP NET • اتصال VPN قطع شد",
-                "ارتباط تونل روی سرور $priorServerName بسته شد؛ برای اتصال مجدد وارد برنامه شوید."
-            )
+            CoreLogManager.w(TAG, "Unexpected disconnect on $priorServerName")
         }
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -1033,9 +1030,9 @@ open class XrayVpnService : VpnService() {
         val serverTitleName = state.activeServerName ?: stats.activeServerName
         val title = if (connectedState && serverTitleName.isNotBlank()) {
             val formatted = NetworkDiagnosticsUtil.formatServerNameWithFlag(serverTitleName, stats.activeAddress)
-            "MoeinVenom & Pompnet • $formatted"
+            "PompNet Mohammad • $formatted"
         } else {
-            "MoeinVenom & Pompnet"
+            "PompNet Mohammad"
         }
 
         val builder = NotificationCompat.Builder(this, PompApplication.VPN_NOTIFICATION_CHANNEL_ID)

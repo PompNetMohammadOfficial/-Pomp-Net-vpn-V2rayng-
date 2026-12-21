@@ -177,7 +177,7 @@ class WarpiV2FeaturesTest {
             intervalHours = 6,
             isTest = false
         )
-        assertTrue(title.contains("MoeinVenom & Pompnet"))
+        assertTrue(title.contains("PompNet Mohammad"))
         assertTrue(shortMsg.contains("98ms"))
         assertTrue(expanded.contains("8 سرور سالم"))
 
@@ -198,7 +198,7 @@ class WarpiV2FeaturesTest {
             assertTrue(s.isNotBlank())
             assertTrue(e.isNotBlank())
         }
-        assertTrue(allVariants.any { it.third.contains("معین ونوم") || it.first.contains("MoeinVenom") })
+        assertTrue(allVariants.all { !it.first.contains("Moein", true) && !it.third.contains("معین") })
         assertTrue(allVariants.any { it.third.contains("آقا محمد") || it.first.contains("آقا محمد") })
     }
 

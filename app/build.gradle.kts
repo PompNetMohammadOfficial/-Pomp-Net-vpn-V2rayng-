@@ -21,6 +21,10 @@ android {
     versionCode = 4
     versionName = "4.0.0"
 
+    val releaseTagProp = (System.getenv("POMPNET_RELEASE_TAG") ?: "v4.0.0")
+      .replace("\"", "")
+    buildConfigField("String", "BUILT_RELEASE_TAG", "\"$releaseTagProp\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

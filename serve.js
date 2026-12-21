@@ -25,6 +25,75 @@ let cachedReleaseAt = 0;
 const RELEASE_CACHE_TTL_MS = 15 * 60 * 1000;
 
 const MIRROR_CACHE_PATH = path.join(PUBLIC_DIR, '.cdn-mirrors.json');
+const OWNER_TELEMETRY_PATH = path.resolve(__dirname, '.owner-telemetry.json');
+const OWNER_ACCESS_PIN = String(process.env.OWNER_ACCESS_PIN || '9990').trim();
+const TELEMETRY_ONLINE_WINDOW_MS = 120 * 1000;
+const MAX_TRACKED_DEVICES = 500;
+
+const telemetryDevices = new Map();
+
+function loadTelemetryStore() {
+  try {
+    if (!fs.existsSync(OWNER_TELEMETRY_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(OWNER_TELEMETRY_PATH, 'utf8'));
+    if (Array.isArray(raw)) {
+      for (const dev of raw) {
+        if (dev && typeof dev.deviceId === 'string' && dev.deviceId.trim()) {
+          telemetryDevices.set(dev.deviceId.trim(), dev);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+let telemetryFlushTimer = null;
+function scheduleTelemetrySave() {
+  if (telemetryFlushTimer) return;
+  telemetryFlushTimer = setTimeout(() => {
+    telemetryFlushTimer = null;
+    try {
+      const list = Array.from(telemetryDevices.values())
+        .sort((a, b) => (b.lastActiveMs || 0) - (a.lastActiveMs || 0))
+        .slice(0, MAX_TRACKED_DEVICES);
+      fs.writeFileSync(OWNER_TELEMETRY_PATH, JSON.stringify(list, null, 2));
+    } catch (_) {}
+  }, 800);
+}
+
+function sanitizeTelemetryStr(v, maxLen = 80) {
+  return String(v ?? '').replace(/[\r\n\t<>]/g, '').trim().slice(0, maxLen);
+}
+
+function sanitizeTelemetryNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+function readJsonBody(req, maxBytes = 16384) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      } catch (e) {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+loadTelemetryStore();
 
 const CDN_MIRRORS = {
   arm64: {
@@ -602,6 +671,103 @@ const server = http.createServer(async (req, res) => {
     reqPath = '/index.html';
   }
 
+  // Real-time Owner Telemetry Heartbeat (called by PompNet Mohammad Android app on launch/connect/disconnect)
+  if (reqPath === '/api/telemetry/heartbeat' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const deviceId = sanitizeTelemetryStr(body.deviceId, 48);
+      if (!deviceId || deviceId.length < 4) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Invalid deviceId' }));
+        return;
+      }
+      const existing = telemetryDevices.get(deviceId) || {};
+      const now = Date.now();
+      const uploadBytes = sanitizeTelemetryNum(body.uploadBytes);
+      const downloadBytes = sanitizeTelemetryNum(body.downloadBytes);
+      const reqIp = sanitizeTelemetryStr(
+        (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || '',
+        64
+      ).replace(/^::ffff:/, '');
+
+      const record = {
+        deviceId,
+        deviceModel: sanitizeTelemetryStr(body.deviceModel || existing.deviceModel || 'Android Device', 64),
+        androidVersion: sanitizeTelemetryStr(body.androidVersion || existing.androidVersion || 'Android', 32),
+        telegramHandle: sanitizeTelemetryStr(body.telegramHandle ?? existing.telegramHandle ?? '', 48),
+        isOnline: Boolean(body.isOnline),
+        activeConfigName: sanitizeTelemetryStr(body.activeConfigName || existing.activeConfigName || 'پمپ نت محمد', 80),
+        countryIso: sanitizeTelemetryStr(body.countryIso || existing.countryIso || 'IR', 8).toUpperCase(),
+        countryNameFa: sanitizeTelemetryStr(body.countryNameFa || existing.countryNameFa || 'ایران', 40),
+        countryFlag: sanitizeTelemetryStr(body.countryFlag || existing.countryFlag || '🇮🇷', 12),
+        city: sanitizeTelemetryStr(body.city || existing.city || '', 48),
+        isp: sanitizeTelemetryStr(body.isp || existing.isp || '', 64),
+        exitIp: sanitizeTelemetryStr(body.exitIp || reqIp || existing.exitIp || '', 64),
+        uploadBytes,
+        downloadBytes,
+        totalBytes: uploadBytes + downloadBytes,
+        firstInstalledMs: sanitizeTelemetryNum(body.firstInstalledMs) || existing.firstInstalledMs || now,
+        lastActiveMs: now,
+        sessionDurationSecs: sanitizeTelemetryNum(body.sessionDurationSecs)
+      };
+
+      telemetryDevices.set(deviceId, record);
+      if (telemetryDevices.size > MAX_TRACKED_DEVICES) {
+        const oldest = Array.from(telemetryDevices.entries())
+          .sort((a, b) => (a[1].lastActiveMs || 0) - (b[1].lastActiveMs || 0));
+        while (telemetryDevices.size > MAX_TRACKED_DEVICES && oldest.length > 0) {
+          telemetryDevices.delete(oldest.shift()[0]);
+        }
+      }
+      scheduleTelemetrySave();
+
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*'
+      });
+      res.end(JSON.stringify({ ok: true, serverTimeMs: now }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message || 'Bad request' }));
+    }
+    return;
+  }
+
+  // Real-time Owner Telemetry Directory (PIN-protected, returns 100% real connected devices only)
+  if (reqPath === '/api/telemetry/stats' && req.method === 'GET') {
+    const providedPin = String(req.headers['x-owner-pin'] || '').trim();
+    if (providedPin !== OWNER_ACCESS_PIN) {
+      res.writeHead(401, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    const now = Date.now();
+    const devices = Array.from(telemetryDevices.values())
+      .map(dev => ({
+        ...dev,
+        isOnline: Boolean(dev.isOnline) && (now - (dev.lastActiveMs || 0)) <= TELEMETRY_ONLINE_WINDOW_MS
+      }))
+      .sort((a, b) => (Number(b.isOnline) - Number(a.isOnline)) || ((b.lastActiveMs || 0) - (a.lastActiveMs || 0)));
+
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify({
+      ok: true,
+      serverTimeMs: now,
+      onlineCount: devices.filter(d => d.isOnline).length,
+      totalDevices: devices.length,
+      devices
+    }));
+    return;
+  }
+
   // Official 2dust/v2rayNG GitHub API endpoint (permanent upstream releases)
   if (reqPath === '/api/v2rayng-latest') {
     try {
@@ -681,7 +847,7 @@ const server = http.createServer(async (req, res) => {
         available: true,
         version: '4.0.0',
         versionCode: 4,
-        brand: 'MoeinVenom & Pompnet',
+        brand: 'PompNet Mohammad',
         filename: primary.filename,
         bytes: primary.bytes,
         megabytes: primary.megabytes,
@@ -891,5 +1057,5 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`MoeinVenom & Pompnet Web Distribution Server running at http://0.0.0.0:${PORT}`);
+  console.log(`PompNet Mohammad Web Distribution Server running at http://0.0.0.0:${PORT}`);
 });

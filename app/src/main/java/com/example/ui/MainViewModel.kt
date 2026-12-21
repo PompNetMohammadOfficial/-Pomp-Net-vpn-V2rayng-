@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.PompApplication
 import com.example.ai.PompNetAiService
 import com.example.core.AppSecurityManager
+import com.example.core.AppSelfUpdater
 import com.example.core.ConfigParser
 import com.example.core.CoreLogManager
 import com.example.core.ReleaseApkAsset
@@ -182,6 +183,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _binaryDownloadState = MutableStateFlow<BinaryDownloadState>(BinaryDownloadState.Idle)
     val binaryDownloadState: StateFlow<BinaryDownloadState> = _binaryDownloadState.asStateFlow()
+
+    private val _appReleaseCheckState = MutableStateFlow<ReleaseCheckState>(ReleaseCheckState.Idle)
+    val appReleaseCheckState: StateFlow<ReleaseCheckState> = _appReleaseCheckState.asStateFlow()
+
+    private val _appBinaryDownloadState = MutableStateFlow<BinaryDownloadState>(BinaryDownloadState.Idle)
+    val appBinaryDownloadState: StateFlow<BinaryDownloadState> = _appBinaryDownloadState.asStateFlow()
+
+    private val _latestAppReleaseTag = MutableStateFlow(AppSelfUpdater.getLastCheckedTag(application))
+    val latestAppReleaseTag: StateFlow<String> = _latestAppReleaseTag.asStateFlow()
+
+    private val _hasAppUpdateAvailable = MutableStateFlow(
+        AppSelfUpdater.shouldShowUpdateBadge(
+            installedTag = AppSelfUpdater.currentInstalledTag(),
+            latestTag = AppSelfUpdater.getLastCheckedTag(application),
+            completedUpdateTag = AppSelfUpdater.getCompletedUpdateTag(application)
+        )
+    )
+    val hasAppUpdateAvailable: StateFlow<Boolean> = _hasAppUpdateAvailable.asStateFlow()
 
     private val _qualityTestResult = MutableStateFlow(ConnectionQualityResult())
     val qualityTestResult: StateFlow<ConnectionQualityResult> = _qualityTestResult.asStateFlow()
@@ -1781,8 +1800,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             runCatching {
-                PeriodicNotificationScheduler.syncAlarmSchedule(appCtx)
-                PeriodicNotificationScheduler.maybePostOnAppEntryIfDue(appCtx)
+                PeriodicNotificationScheduler.cancelAll(appCtx)
             }
 
             if (activeSrv != null || allServers.value.isNotEmpty()) {
@@ -1801,6 +1819,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             if (currentStatus == VpnStatus.CONNECTED && _exitIpInfo.value == null) {
                 checkExitIp()
+            }
+
+            runCatching {
+                checkLatestAppUpdate(forceRefresh = false)
             }
         }
     }
@@ -2457,6 +2479,109 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _binaryDownloadState.value = BinaryDownloadState.Idle
     }
 
+    fun checkLatestAppUpdate(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _appReleaseCheckState.value is ReleaseCheckState.Loaded) return
+        if (_appReleaseCheckState.value is ReleaseCheckState.Loading) return
+
+        viewModelScope.launch {
+            _appReleaseCheckState.value = ReleaseCheckState.Loading
+            val res = V2rayNgReleaseFetcher.fetchLatestPompnetRelease()
+            _appReleaseCheckState.value = res.fold(
+                onSuccess = { info ->
+                    val ctx = getApplication<Application>()
+                    AppSelfUpdater.markLastCheckedTag(ctx, info.versionTag)
+                    _latestAppReleaseTag.value = info.versionTag
+                    _hasAppUpdateAvailable.value = AppSelfUpdater.shouldShowUpdateBadge(
+                        installedTag = AppSelfUpdater.currentInstalledTag(),
+                        latestTag = info.versionTag,
+                        completedUpdateTag = AppSelfUpdater.getCompletedUpdateTag(ctx)
+                    )
+                    ReleaseCheckState.Loaded(info)
+                },
+                onFailure = { err ->
+                    ReleaseCheckState.Error(err.localizedMessage ?: "خطا در بررسی نسخه جدید از GitHub")
+                }
+            )
+        }
+    }
+
+    fun downloadAndInstallAppUpdate(
+        context: Context,
+        asset: ReleaseApkAsset,
+        targetTag: String? = null
+    ) {
+        if (_appBinaryDownloadState.value is BinaryDownloadState.Downloading) return
+
+        viewModelScope.launch {
+            _appBinaryDownloadState.value = BinaryDownloadState.Downloading(0, 0L, asset.sizeBytes)
+            val baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+            val updatesDir = File(baseDir, "updates")
+            val res = V2rayNgReleaseFetcher.downloadAndVerifyBinary(
+                asset = asset,
+                destinationDir = updatesDir,
+                onProgress = { downloaded, total ->
+                    val pct = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
+                    _appBinaryDownloadState.value = BinaryDownloadState.Downloading(pct, downloaded, total)
+                }
+            )
+            res.fold(
+                onSuccess = { file ->
+                    _appBinaryDownloadState.value = BinaryDownloadState.Verified(file, asset)
+                    val resolvedTag = targetTag?.takeIf { it.isNotBlank() }
+                        ?: (_appReleaseCheckState.value as? ReleaseCheckState.Loaded)?.info?.versionTag
+                        ?: _latestAppReleaseTag.value
+
+                    if (!AppSelfUpdater.canRequestPackageInstalls(context)) {
+                        showToastSafe(
+                            context,
+                            "فایل دانلود و تأیید شد ✓ لطفاً مجوز «نصب از منابع ناشناس» را فعال کنید تا آپدیت نصب شود.",
+                            Toast.LENGTH_LONG
+                        )
+                        AppSelfUpdater.openUnknownSourcesSettings(context)
+                    } else {
+                        val launched = AppSelfUpdater.launchApkInstaller(context, file)
+                        if (launched.isSuccess) {
+                            if (resolvedTag.isNotBlank()) {
+                                markAppUpdateCompleted(resolvedTag)
+                            }
+                            showToastSafe(
+                                context,
+                                "بروزرسانی آماده شد و نصب نسخه جدید باز شد ✓",
+                                Toast.LENGTH_LONG
+                            )
+                        } else {
+                            showToastSafe(
+                                context,
+                                "فایل در مسیر دانلود ذخیره شد: ${file.name}",
+                                Toast.LENGTH_LONG
+                            )
+                        }
+                    }
+                },
+                onFailure = { err ->
+                    _appBinaryDownloadState.value = BinaryDownloadState.Error(
+                        err.localizedMessage ?: "خطا در دانلود یا بررسی اصالت نسخه جدید"
+                    )
+                }
+            )
+        }
+    }
+
+    fun markAppUpdateCompleted(tag: String) {
+        val ctx = getApplication<Application>()
+        val resolvedTag = tag.ifBlank { _latestAppReleaseTag.value }.ifBlank { return }
+        AppSelfUpdater.markUpdateCompleted(ctx, resolvedTag)
+        _hasAppUpdateAvailable.value = AppSelfUpdater.shouldShowUpdateBadge(
+            installedTag = AppSelfUpdater.currentInstalledTag(),
+            latestTag = _latestAppReleaseTag.value,
+            completedUpdateTag = resolvedTag
+        )
+    }
+
+    fun resetAppBinaryDownloadState() {
+        _appBinaryDownloadState.value = BinaryDownloadState.Idle
+    }
+
     fun runConnectionQualityTest(context: Context) {
         if (_qualityTestResult.value.isRunning) return
 
@@ -2483,7 +2608,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshOwnerTelemetry() {
+    fun refreshOwnerTelemetry(ownerPin: String = "9990") {
+        viewModelScope.launch {
+            OwnerTelemetryManager.fetchLiveConnectedUsers(getApplication(), ownerPin)
+        }
         viewModelScope.launch {
             OwnerTelemetryManager.fetchRealGitHubTelemetry(getApplication())
         }

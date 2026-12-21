@@ -35,7 +35,7 @@ class PompApplication : Application() {
 
         createNotificationChannel()
         com.example.core.NetworkDiagnosticsUtil.initGeoCache(this)
-        com.example.vpn.PeriodicNotificationScheduler.syncAlarmSchedule(this)
+        com.example.vpn.PeriodicNotificationScheduler.cancelAll(this)
 
         // Pre-warm Xray-core runtime & geoip/geosite assets in background so first connect is instant
         appInitScope.launch {
@@ -90,7 +90,7 @@ class PompApplication : Application() {
         val pingText = if (bestPingMs > 0L) " • کمترین پینگ: ${bestPingMs}ms" else ""
         val notification = androidx.core.app.NotificationCompat.Builder(this, FREE_CONFIGS_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_vpn_notification)
-            .setContentTitle("MoeinVenom & Pompnet • سرورهای جدید")
+            .setContentTitle("PompNet Mohammad • سرورهای جدید")
             .setContentText("$healthyCount سرور سالم و تست‌شده دریافت شد$pingText")
             .setStyle(
                 androidx.core.app.NotificationCompat.BigTextStyle()
